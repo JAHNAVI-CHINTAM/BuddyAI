@@ -212,6 +212,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           hair_params: { ...prev.hair_params, ...(patch.hair_params || {}) },
           makeup_params: { ...prev.makeup_params, ...(patch.makeup_params || {}) },
           outfit_params: { ...prev.outfit_params, ...(patch.outfit_params || {}) },
+          studio_tweaks: { ...(prev.studio_tweaks || {}), ...(patch.studio_tweaks || {}) },
         };
         writeLocal({ avatar: next });
         if (backendOnline && getStoredToken()) {
@@ -234,6 +235,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           hair_params: { ...prev.hair_params, ...(patch.hair_params || {}) },
           makeup_params: { ...prev.makeup_params, ...(patch.makeup_params || {}) },
           outfit_params: { ...prev.outfit_params, ...(patch.outfit_params || {}) },
+          studio_tweaks: { ...(prev.studio_tweaks || {}), ...(patch.studio_tweaks || {}) },
         };
         writeLocal({ buddy: next });
         if (backendOnline && getStoredToken()) {

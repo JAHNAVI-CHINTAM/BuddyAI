@@ -145,6 +145,32 @@ export interface CharacterData {
   hair_params: HairParams;
   makeup_params: MakeupParams;
   outfit_params: OutfitParams;
+  /** Real ARKit blendshape tweaks & live toggles that visibly morph the 3D GLB human */
+  studio_tweaks?: {
+    skinTint?: string | null;
+    skinGlow?: number;
+    eyeTint?: string | null;
+    eyeGaze?: "center" | "left" | "right" | "up";
+    hairTint?: string | null;
+    hairShine?: number;
+    eyelashDark?: number;
+    teethBright?: number;
+    faceWidth?: number;
+    cheekPuff?: number;
+    jawForward?: number;
+    browLift?: number;
+    browDown?: number;
+    eyeWide?: number;
+    eyeSquint?: number;
+    lipPout?: number;
+    noseSneer?: number;
+    smileAmount?: number;
+    bodyWidth?: number;
+    glassesStyle?: "none" | "clear" | "shades" | "gold" | "rose";
+    headphones?: boolean;
+    headband?: boolean;
+    tiara?: boolean;
+  };
 }
 
 export interface ClothingItemDTO {

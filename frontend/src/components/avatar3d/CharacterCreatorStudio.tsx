@@ -1,155 +1,230 @@
 "use client";
 
 import React, { useState } from "react";
-import { Palette, Save, Scissors, Smile, Sparkles, User } from "lucide-react";
 import {
-  EYE_COLORS,
-  HAIR_COLORS,
-  HUMAN_GLB_PRESETS,
-  MAKEUP_PRESETS,
-  SKIN_TONES,
-} from "@/lib/avatar-defaults";
+  Eye,
+  Glasses,
+  Palette,
+  RotateCcw,
+  Save,
+  Scissors,
+  Shirt,
+  Shuffle,
+  Smile,
+  Sparkles,
+  Upload,
+  User,
+} from "lucide-react";
+import { HUMAN_GLB_PRESETS } from "@/lib/avatar-defaults";
 import { useApp } from "@/lib/app-context";
-import type { CharacterData, ExpressionType, HairParams, MakeupParams, PoseType } from "@/lib/types";
+import type { CharacterData, ExpressionType, PoseType } from "@/lib/types";
 import { HumanAvatarViewer } from "./HumanAvatarViewer";
 
-type Tab = "face" | "body" | "hair" | "makeup" | "pose";
+type SnapTab = "model" | "skin" | "face" | "eyes" | "hair" | "body" | "outfit" | "gear" | "pose";
+
+const SKIN_SWATCHES = [
+  { label: "Original", hex: null },
+  { label: "Porcelain", hex: "#fae7dc" },
+  { label: "Fair", hex: "#f2d6c3" },
+  { label: "Warm", hex: "#e6bfa0" },
+  { label: "Golden", hex: "#d4a373" },
+  { label: "Tan", hex: "#c08558" },
+  { label: "Caramel", hex: "#9f6443" },
+  { label: "Bronze", hex: "#7f4a2d" },
+  { label: "Deep", hex: "#5a321d" },
+];
+
+const EYE_SWATCHES = [
+  { label: "Original", hex: null },
+  { label: "Espresso", hex: "#3d2314" },
+  { label: "Hazel", hex: "#8b6914" },
+  { label: "Amber", hex: "#b45309" },
+  { label: "Emerald", hex: "#15803d" },
+  { label: "Ocean", hex: "#2563eb" },
+  { label: "Violet", hex: "#7c3aed" },
+  { label: "Ice Grey", hex: "#94a3b8" },
+];
+
+const HAIR_SWATCHES = [
+  { label: "Original", hex: null },
+  { label: "Jet Black", hex: "#141212" },
+  { label: "Espresso", hex: "#3b2314" },
+  { label: "Chestnut", hex: "#6f4e37" },
+  { label: "Honey", hex: "#c29b61" },
+  { label: "Ash Blonde", hex: "#c4bfb2" },
+  { label: "Platinum", hex: "#e5e7eb" },
+  { label: "Teal", hex: "#2c8c89" },
+  { label: "Rose Pink", hex: "#db2777" },
+  { label: "Lavender", hex: "#9333ea" },
+  { label: "Copper", hex: "#b45309" },
+  { label: "Burgundy", hex: "#7f1d1d" },
+];
+
+const CLOTH_SWATCHES = [
+  "#18181b", "#f8fafc", "#ec4899", "#9d174d", "#6d28d9", "#312e81",
+  "#2563eb", "#0f766e", "#10b981", "#f59e0b", "#b45309", "#64748b",
+];
+
+const TABS: { id: SnapTab; label: string; icon: React.ComponentType<{ className?: string }>; zoom: "face" | "full" }[] = [
+  { id: "model", label: "Avatar", icon: Sparkles, zoom: "face" },
+  { id: "skin", label: "Skin", icon: Palette, zoom: "face" },
+  { id: "face", label: "Face", icon: Smile, zoom: "face" },
+  { id: "eyes", label: "Eyes", icon: Eye, zoom: "face" },
+  { id: "hair", label: "Hair", icon: Scissors, zoom: "face" },
+  { id: "body", label: "Body", icon: User, zoom: "full" },
+  { id: "outfit", label: "Style", icon: Shirt, zoom: "full" },
+  { id: "gear", label: "Extras", icon: Glasses, zoom: "face" },
+  { id: "pose", label: "Pose", icon: Sparkles, zoom: "full" },
+];
 
 export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
   const { avatar, buddy, updateAvatar, updateBuddy, saveOutfit, showToast } = useApp();
   const character = role === "avatar" ? avatar : buddy;
   const update = role === "avatar" ? updateAvatar : updateBuddy;
 
-  const [tab, setTab] = useState<Tab>("face");
+  const [tab, setTab] = useState<SnapTab>("face");
   const [nameInput, setNameInput] = useState(character.name);
 
-  const face = character.face_params;
-  const body = character.body_params;
-  const hair = character.hair_params;
-  const makeup = character.makeup_params;
+  const tw = character.studio_tweaks || {};
+  const setTw = (patch: NonNullable<CharacterData["studio_tweaks"]>) => {
+    update({ studio_tweaks: { ...tw, ...patch } });
+  };
 
-  const setFace = (patch: Partial<CharacterData["face_params"]>) =>
-    update({ face_params: { ...face, ...patch } });
-  const setBody = (patch: Partial<CharacterData["body_params"]>) =>
-    update({ body_params: { ...body, ...patch } });
-  const setHair = (patch: Partial<HairParams>) =>
-    update({ hair_params: { ...hair, ...patch } });
-  const setMakeup = (patch: Partial<MakeupParams>) =>
-    update({ makeup_params: { ...makeup, ...patch } });
+  const activeZoom = TABS.find((t) => t.id === tab)?.zoom || "face";
 
-  const handleSaveName = () => {
-    if (nameInput.trim()) {
-      update({ name: nameInput.trim() });
-      showToast(`Saved ${role === "avatar" ? "My Avatar" : "My Buddy"} as "${nameInput.trim()}"!`);
-    }
+  const randomizeLook = () => {
+    const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+    const hTint = pick(HAIR_SWATCHES.filter((x) => x.hex)).hex;
+    const eTint = pick(EYE_SWATCHES.filter((x) => x.hex)).hex;
+    setTw({
+      hairTint: hTint,
+      eyeTint: eTint,
+      skinGlow: +(0.3 + Math.random() * 0.5).toFixed(2),
+      hairShine: +(0.35 + Math.random() * 0.55).toFixed(2),
+      glassesStyle: pick(["none", "clear", "shades", "gold", "rose"] as const),
+      headphones: Math.random() < 0.35,
+      headband: Math.random() < 0.25,
+      tiara: Math.random() < 0.15,
+      smileAmount: +(0.25 + Math.random() * 0.65).toFixed(2),
+    });
+    update({
+      outfit_params: {
+        ...character.outfit_params,
+        topColor: pick(CLOTH_SWATCHES),
+        bottomColor: pick(CLOTH_SWATCHES),
+        footwearColor: pick(CLOTH_SWATCHES),
+      },
+      pose: pick(["relaxed", "wave", "confident", "thinking", "cheer"] as PoseType[]),
+      expression: pick(["smile", "happy", "excited", "playful", "caring"] as ExpressionType[]),
+    });
+    showToast(`Randomized ${character.name}'s style!`);
+  };
+
+  const resetAll = () => {
+    update({
+      pose: "relaxed",
+      expression: "smile",
+      body_params: { ...character.body_params, height: 1.0, shoulderWidth: 0.5 },
+      studio_tweaks: {
+        skinTint: null,
+        skinGlow: 0.45,
+        eyeTint: null,
+        eyeGaze: "center",
+        hairTint: null,
+        hairShine: 0.5,
+        eyelashDark: 0.75,
+        teethBright: 0.85,
+        faceWidth: 1.0,
+        cheekPuff: 0,
+        jawForward: 0,
+        browLift: 0,
+        browDown: 0,
+        eyeWide: 0,
+        eyeSquint: 0,
+        lipPout: 0,
+        noseSneer: 0,
+        smileAmount: 0.45,
+        bodyWidth: 1.0,
+        glassesStyle: "none",
+        headphones: false,
+        headband: false,
+        tiara: false,
+      },
+    });
+    showToast("Reset to original human look.");
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      {/* 3D Interactive Stage */}
-      <div className="lg:col-span-7 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-400">
-              <Sparkles className="h-3.5 w-3.5" />
-              {role === "avatar" ? "My Avatar Creator" : "My Buddy Character Creator"}
-            </span>
-            <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">
-              {character.name}
-            </h1>
-          </div>
+    <div className="grid gap-5 lg:grid-cols-12 items-start">
+      {/* Left: Live Snapchat-style 3D Mirror */}
+      <div className="lg:col-span-6 space-y-3 lg:sticky lg:top-24">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <input
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
-              placeholder="Character name"
-              className="rounded-full border border-white/15 bg-black/5 dark:bg-white/5 px-4 py-2 text-sm outline-none focus:border-pink-500"
+              className="rounded-full border border-white/15 bg-black/10 dark:bg-white/5 px-4 py-1.5 font-display text-lg font-bold outline-none focus:border-pink-500 w-40"
             />
-            <button onClick={handleSaveName} className="btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold">
-              <Save className="h-4 w-4" /> Save
+            <button
+              onClick={() => {
+                if (nameInput.trim()) {
+                  update({ name: nameInput.trim() });
+                  showToast(`Saved name "${nameInput.trim()}"`);
+                }
+              }}
+              className="btn-primary inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-xs font-semibold"
+            >
+              <Save className="h-3.5 w-3.5" /> Save
+            </button>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={randomizeLook}
+              title="Surprise Me!"
+              className="glass-panel inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold hover:bg-white/10"
+            >
+              <Shuffle className="h-3.5 w-3.5 text-pink-400" /> Surprise
+            </button>
+            <button
+              onClick={resetAll}
+              title="Reset to original"
+              className="glass-panel inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-muted hover:text-foreground"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Reset
             </button>
           </div>
         </div>
 
         <HumanAvatarViewer
           character={character}
-          cameraView={tab === "face" || tab === "makeup" || tab === "hair" ? "face" : "full"}
-          heightClass="h-[460px] sm:h-[580px]"
+          cameraView={activeZoom}
+          heightClass="h-[420px] sm:h-[540px]"
           showControls
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted px-1">
-          <span>Custom GLTF/GLB rig pipeline ready • Real-time procedural PBR skin & fabrics</span>
+        <div className="flex items-center justify-between text-[11px] text-muted px-1">
+          <span>Every option updates the 3D human live ✨</span>
           <button
-            onClick={() => saveOutfit(`${character.name}'s Signature Look`, role, "custom", character.outfit_params)}
+            onClick={() => saveOutfit(`${character.name}'s Look`, role, "custom", character.outfit_params)}
             className="font-semibold text-pink-400 hover:underline"
           >
-            + Save current look to Wardrobe
+            + Save Outfit Look
           </button>
         </div>
       </div>
 
-      {/* Studio Customization Panel */}
-      <div className="lg:col-span-5 glass-panel rounded-3xl p-5 flex flex-col gap-5 max-h-[700px] overflow-y-auto">
-        {/* Real Sculpted 3D Human Base Selector */}
-        <div className="space-y-2">
-          <SectionLabel title="Realistic 3D Human Model" />
-          <div className="grid grid-cols-3 gap-1.5">
-            {HUMAN_GLB_PRESETS.map((preset) => {
-              const active = (character.external_glb_url || (role === "buddy" ? "/models/avaturn.glb" : "/models/brunette.glb")) === preset.url;
-              return (
-                <button
-                  key={preset.id}
-                  onClick={() => {
-                    update({ external_glb_url: preset.url });
-                    showToast(`Switched ${character.name} to ${preset.name}!`);
-                  }}
-                  title={preset.subtitle}
-                  className={`rounded-xl px-2 py-2 text-[11px] font-semibold transition border ${
-                    active
-                      ? "border-teal-400 bg-teal-500/20 text-teal-200"
-                      : "border-white/10 bg-black/5 dark:bg-white/5 text-muted hover:text-foreground"
-                  }`}
-                >
-                  {preset.name.replace(" Realistic", "")}
-                </button>
-              );
-            })}
-          </div>
-          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-teal-400/45 bg-teal-500/10 px-3 py-2 text-[11px] font-semibold text-teal-300 hover:bg-teal-500/20 cursor-pointer transition">
-            + Upload your own CC4 / Blender / Avaturn .glb
-            <input
-              type="file"
-              accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                update({ external_glb_url: URL.createObjectURL(file) });
-                showToast(`Loaded "${file.name}"!`);
-              }}
-            />
-          </label>
-        </div>
-
-        {/* Category Tabs */}
-        <div className="grid grid-cols-5 gap-1 rounded-2xl bg-black/5 dark:bg-white/5 p-1">
-          {(
-            [
-              ["face", "Face", Smile],
-              ["body", "Body", User],
-              ["hair", "Hair", Scissors],
-              ["makeup", "Makeup", Palette],
-              ["pose", "Pose", Sparkles],
-            ] as const
-          ).map(([id, label, Icon]) => (
+      {/* Right: Snapchat Bitmoji-Style Visual Picker Drawer */}
+      <div className="lg:col-span-6 glass-panel rounded-[2rem] overflow-hidden flex flex-col max-h-[700px]">
+        {/* Horizontal Icon Pill Bar (just like Snapchat Bitmoji!) */}
+        <div className="flex gap-1 overflow-x-auto border-b border-white/10 p-2.5 bg-black/10 dark:bg-white/5">
+          {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-semibold transition ${
+              className={`shrink-0 flex flex-col items-center gap-1 rounded-2xl px-3.5 py-2 text-[11px] font-semibold transition ${
                 tab === id
                   ? "bg-gradient-to-br from-pink-500 to-violet-600 text-white shadow-md"
-                  : "text-muted hover:text-foreground"
+                  : "text-muted hover:text-foreground hover:bg-white/5"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -158,289 +233,296 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
           ))}
         </div>
 
-        {/* FACE */}
-        {tab === "face" && (
-          <div className="space-y-4">
-            <SectionLabel title="Skin Tone & Undertone" />
-            <div className="flex flex-wrap gap-2">
-              {SKIN_TONES.map((hex) => (
-                <button
-                  key={hex}
-                  onClick={() => setFace({ skinTone: hex })}
-                  className={`h-8 w-8 rounded-full border-2 transition ${face.skinTone === hex ? "scale-110 border-pink-500 ring-2 ring-pink-500/40" : "border-white/20"}`}
-                  style={{ backgroundColor: hex }}
+        {/* Active Control Grid */}
+        <div className="p-5 space-y-5 overflow-y-auto">
+          {/* AVATAR MODEL */}
+          {tab === "model" && (
+            <div className="space-y-4">
+              <Title text="Pick Your 3D Human" />
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {HUMAN_GLB_PRESETS.map((p) => {
+                  const active = (character.external_glb_url || (role === "buddy" ? "/models/avaturn.glb" : "/models/brunette.glb")) === p.url;
+                  return (
+                    <button
+                      key={p.id}
+                      onClick={() => {
+                        update({ external_glb_url: p.url });
+                        showToast(`Loaded ${p.name}!`);
+                      }}
+                      className={`rounded-2xl border p-4 text-left transition ${
+                        active ? "border-pink-500 bg-pink-500/15" : "border-white/10 bg-black/5 dark:bg-white/5 hover:border-white/25"
+                      }`}
+                    >
+                      <div className="text-sm font-bold">{p.name}</div>
+                      <div className="text-[11px] text-muted mt-1 leading-snug">{p.subtitle}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-teal-400/50 bg-teal-500/10 p-4 text-xs font-semibold text-teal-300 hover:bg-teal-500/20 cursor-pointer transition">
+                <Upload className="h-4 w-4" /> Upload your own CC4 / Blender / Avaturn .glb
+                <input
+                  type="file"
+                  accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    update({ external_glb_url: URL.createObjectURL(file) });
+                    showToast(`Loaded "${file.name}"!`);
+                  }}
                 />
-              ))}
+              </label>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(["warm", "golden", "neutral", "cool", "olive", "deep"] as const).map((u) => (
-                <Chip key={u} active={face.undertone === u} onClick={() => setFace({ undertone: u })}>
-                  {u}
-                </Chip>
-              ))}
-            </div>
+          )}
 
-            <SectionLabel title="Face Shape" />
-            <div className="flex flex-wrap gap-1.5">
-              {(["oval", "heart", "round", "square", "diamond"] as const).map((s) => (
-                <Chip key={s} active={face.faceShape === s} onClick={() => setFace({ faceShape: s })}>
-                  {s}
-                </Chip>
-              ))}
+          {/* SKIN TONE & GLOW */}
+          {tab === "skin" && (
+            <div className="space-y-5">
+              <Title text="Skin Tone" />
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+                {SKIN_SWATCHES.map((s) => (
+                  <button
+                    key={s.label}
+                    onClick={() => setTw({ skinTint: s.hex })}
+                    className={`rounded-2xl p-2 border transition flex flex-col items-center gap-1.5 ${
+                      (tw.skinTint ?? null) === s.hex ? "border-pink-500 bg-pink-500/15" : "border-white/10 bg-black/5 dark:bg-white/5"
+                    }`}
+                  >
+                    <span
+                      className="h-10 w-10 rounded-full border border-white/25 shadow-inner"
+                      style={{ background: s.hex || "linear-gradient(135deg,#e5c1a8,#9b6b4c)" }}
+                    />
+                    <span className="text-[11px] font-semibold">{s.label}</span>
+                  </button>
+                ))}
+              </div>
+              <LiveSlider label="Dewy Skin Glow" value={tw.skinGlow ?? 0.45} onChange={(v) => setTw({ skinGlow: v })} />
+              <LiveSlider label="Eyelash Darkness" value={tw.eyelashDark ?? 0.75} onChange={(v) => setTw({ eyelashDark: v })} />
+              <LiveSlider label="Teeth Brightness (smile to see)" value={tw.teethBright ?? 0.85} onChange={(v) => setTw({ teethBright: v })} />
             </div>
+          )}
 
-            <SectionLabel title="Eyes & Eyebrows" />
-            <div className="flex flex-wrap gap-2">
-              {EYE_COLORS.map((hex) => (
-                <button
-                  key={hex}
-                  onClick={() => setFace({ eyeColor: hex })}
-                  className={`h-7 w-7 rounded-full border-2 ${face.eyeColor === hex ? "scale-110 border-pink-500" : "border-white/20"}`}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
+          {/* FACE SCULPT (100% REAL ARKit MORPHS + BONE SCALE!) */}
+          {tab === "face" && (
+            <div className="space-y-4">
+              <Title text="Live Face & Expression Shaping" />
+              <LiveSlider label="Face Width (Slim ↔ Full)" min={0.88} max={1.14} value={tw.faceWidth ?? 1.0} onChange={(v) => setTw({ faceWidth: v })} />
+              <LiveSlider label="Smile Amount" value={tw.smileAmount ?? 0.45} onChange={(v) => setTw({ smileAmount: v })} />
+              <LiveSlider label="Cheek Fullness" value={tw.cheekPuff ?? 0} onChange={(v) => setTw({ cheekPuff: v })} />
+              <LiveSlider label="Jaw / Chin Forward" value={tw.jawForward ?? 0} onChange={(v) => setTw({ jawForward: v })} />
+              <LiveSlider label="Eyebrow Lift / Arch" value={tw.browLift ?? 0} onChange={(v) => setTw({ browLift: v })} />
+              <LiveSlider label="Eyebrow Fierce / Down" value={tw.browDown ?? 0} onChange={(v) => setTw({ browDown: v })} />
+              <LiveSlider label="Lip Pout / Fullness" value={tw.lipPout ?? 0} onChange={(v) => setTw({ lipPout: v })} />
+              <LiveSlider label="Nose Scrunch" value={tw.noseSneer ?? 0} onChange={(v) => setTw({ noseSneer: v })} />
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(["almond", "round", "hooded", "upturned"] as const).map((s) => (
-                <Chip key={s} active={face.eyeShape === s} onClick={() => setFace({ eyeShape: s })}>
-                  {s}
-                </Chip>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(["soft", "arched", "straight", "bold"] as const).map((s) => (
-                <Chip key={s} active={face.eyebrowStyle === s} onClick={() => setFace({ eyebrowStyle: s })}>
-                  {s} brows
-                </Chip>
-              ))}
-            </div>
+          )}
 
-            <SliderControl label="Eye Size" value={face.eyeSize} onChange={(v) => setFace({ eyeSize: v })} />
-            <SliderControl label="Nose Size" value={face.noseSize} onChange={(v) => setFace({ noseSize: v })} />
-            <SliderControl label="Lip Fullness" value={face.lipFullness} onChange={(v) => setFace({ lipFullness: v })} />
-            <SliderControl label="Jawline" value={face.jawline} onChange={(v) => setFace({ jawline: v })} />
-            <SliderControl label="Cheeks" value={face.cheeks} onChange={(v) => setFace({ cheeks: v })} />
-            <SliderControl label="Chin" value={face.chin} onChange={(v) => setFace({ chin: v })} />
-            <SliderControl label="Skin Texture" value={face.skinTexture} onChange={(v) => setFace({ skinTexture: v })} />
-            <SliderControl label="Freckles" value={face.freckles} onChange={(v) => setFace({ freckles: v })} />
+          {/* EYES */}
+          {tab === "eyes" && (
+            <div className="space-y-5">
+              <Title text="Eye Color" />
+              <div className="grid grid-cols-4 gap-2.5">
+                {EYE_SWATCHES.map((s) => (
+                  <button
+                    key={s.label}
+                    onClick={() => setTw({ eyeTint: s.hex })}
+                    className={`rounded-2xl p-2 border transition flex flex-col items-center gap-1.5 ${
+                      (tw.eyeTint ?? null) === s.hex ? "border-pink-500 bg-pink-500/15" : "border-white/10 bg-black/5 dark:bg-white/5"
+                    }`}
+                  >
+                    <span
+                      className="h-9 w-9 rounded-full border-2 border-white/30"
+                      style={{ background: s.hex || "radial-gradient(circle,#111 25%,#6b4423 65%,#e2e8f0 100%)" }}
+                    />
+                    <span className="text-[11px] font-semibold">{s.label}</span>
+                  </button>
+                ))}
+              </div>
 
-            <label className="flex items-center justify-between rounded-2xl bg-black/5 dark:bg-white/5 px-4 py-2.5 text-sm cursor-pointer">
-              <span>Signature Beauty Mark</span>
-              <input
-                type="checkbox"
-                checked={face.beautyMark}
-                onChange={(e) => setFace({ beautyMark: e.target.checked })}
-                className="accent-pink-500 h-4 w-4"
+              <Title text="Eye Gaze" />
+              <div className="grid grid-cols-4 gap-2">
+                {(["center", "left", "right", "up"] as const).map((g) => (
+                  <Pill key={g} active={(tw.eyeGaze || "center") === g} onClick={() => setTw({ eyeGaze: g })}>
+                    {g}
+                  </Pill>
+                ))}
+              </div>
+
+              <LiveSlider label="Eye Wide Open" value={tw.eyeWide ?? 0} onChange={(v) => setTw({ eyeWide: v })} />
+              <LiveSlider label="Soft Eye Squint" value={tw.eyeSquint ?? 0} onChange={(v) => setTw({ eyeSquint: v })} />
+            </div>
+          )}
+
+          {/* HAIR */}
+          {tab === "hair" && (
+            <div className="space-y-5">
+              <Title text="Hair Color" />
+              <div className="grid grid-cols-4 gap-2.5">
+                {HAIR_SWATCHES.map((s) => (
+                  <button
+                    key={s.label}
+                    onClick={() => setTw({ hairTint: s.hex })}
+                    className={`rounded-2xl p-2 border transition flex flex-col items-center gap-1.5 ${
+                      (tw.hairTint ?? null) === s.hex ? "border-pink-500 bg-pink-500/15" : "border-white/10 bg-black/5 dark:bg-white/5"
+                    }`}
+                  >
+                    <span
+                      className="h-9 w-9 rounded-full border border-white/25"
+                      style={{ background: s.hex || "linear-gradient(135deg,#bcb8ad,#4f9f9d)" }}
+                    />
+                    <span className="text-[11px] font-semibold text-center leading-tight">{s.label}</span>
+                  </button>
+                ))}
+              </div>
+              <LiveSlider label="Hair Gloss / Shine" value={tw.hairShine ?? 0.5} onChange={(v) => setTw({ hairShine: v })} />
+              <p className="text-[11px] text-muted">
+                Tip: Switch between distinct sculpted hairstyles anytime using the <strong>Avatar</strong> tab models or uploading your own `.glb`.
+              </p>
+            </div>
+          )}
+
+          {/* BODY */}
+          {tab === "body" && (
+            <div className="space-y-5">
+              <Title text="Body Proportions" />
+              <LiveSlider
+                label="Height"
+                min={0.86}
+                max={1.14}
+                value={character.body_params.height}
+                onChange={(v) => update({ body_params: { ...character.body_params, height: v } })}
               />
-            </label>
-          </div>
-        )}
-
-        {/* BODY */}
-        {tab === "body" && (
-          <div className="space-y-4">
-            <SectionLabel title="Diverse Body Silhouette" />
-            <div className="grid grid-cols-3 gap-2">
-              {(["petite", "slim", "balanced", "athletic", "curvy", "broad"] as const).map((b) => (
-                <Chip key={b} active={body.build === b} onClick={() => setBody({ build: b })}>
-                  {b}
-                </Chip>
-              ))}
-            </div>
-            <SliderControl label="Height" min={0.86} max={1.14} value={body.height} onChange={(v) => setBody({ height: v })} />
-            <SliderControl label="Shoulder Width" value={body.shoulderWidth} onChange={(v) => setBody({ shoulderWidth: v })} />
-            <SliderControl label="Waist Proportion" value={body.waistWidth} onChange={(v) => setBody({ waistWidth: v })} />
-            <SliderControl label="Hip Proportion" value={body.hipWidth} onChange={(v) => setBody({ hipWidth: v })} />
-          </div>
-        )}
-
-        {/* HAIR */}
-        {tab === "hair" && (
-          <div className="space-y-4">
-            <SectionLabel title="Hairstyle" />
-            <div className="grid grid-cols-2 gap-2">
-              {(
-                [
-                  ["side_swept_ombre", "Side-Swept Ombre ✨"],
-                  ["straight_long", "Straight Long"],
-                  ["wavy_long", "Wavy Long"],
-                  ["curly_voluminous", "Curly Volume"],
-                  ["coily_crown", "Coily & Textured"],
-                  ["bob_short", "Chic Short Bob"],
-                  ["pixie_short", "Pixie Cut"],
-                  ["layered", "Layered Flow"],
-                  ["ponytail", "Sleek Ponytail"],
-                  ["bun_sleek", "Sculpted Bun"],
-                  ["braids", "Twin Braids"],
-                  ["bangs_medium", "Bangs & Fringes"],
-                ] as const
-              ).map(([id, label]) => (
-                <Chip key={id} active={hair.style === id} onClick={() => setHair({ style: id })}>
-                  {label}
-                </Chip>
-              ))}
-            </div>
-
-            <SectionLabel title="Base Hair Color" />
-            <div className="flex flex-wrap gap-2">
-              {HAIR_COLORS.map((hex) => (
-                <button
-                  key={hex}
-                  onClick={() => setHair({ color: hex })}
-                  className={`h-7 w-7 rounded-full border-2 ${hair.color === hex ? "scale-110 border-pink-500" : "border-white/20"}`}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
-            </div>
-
-            <SectionLabel title="Highlights / Ombre Tips" />
-            <div className="flex flex-wrap gap-2">
-              {["#4f9f9d", "#a855f7", "#ec4899", "#f59e0b", "#06b6d4", "#d97706", "#e2e8f0"].map((hex) => (
-                <button
-                  key={hex}
-                  onClick={() => setHair({ highlightColor: hex })}
-                  className={`h-7 w-7 rounded-full border-2 ${hair.highlightColor === hex ? "scale-110 border-pink-500" : "border-white/20"}`}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
-            </div>
-            <SliderControl label="Highlight Blend" value={hair.highlightStrength} onChange={(v) => setHair({ highlightStrength: v })} />
-
-            <SectionLabel title="Hair Accessory" />
-            <div className="flex flex-wrap gap-1.5">
-              {(["none", "hairband", "clips", "scrunchie", "tiara"] as const).map((a) => (
-                <Chip key={a} active={hair.accessory === a} onClick={() => setHair({ accessory: a })}>
-                  {a}
-                </Chip>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* MAKEUP */}
-        {tab === "makeup" && (
-          <div className="space-y-4">
-            <SectionLabel title="Makeup Presets" />
-            <div className="grid grid-cols-4 gap-2">
-              {(["none", "natural", "glam", "artistic"] as const).map((p) => (
-                <Chip
-                  key={p}
-                  active={makeup.preset === p}
-                  onClick={() => setMakeup({ preset: p, ...MAKEUP_PRESETS[p] })}
-                >
-                  {p}
-                </Chip>
-              ))}
-            </div>
-            <SliderControl label="Foundation" value={makeup.foundation} onChange={(v) => setMakeup({ foundation: v })} />
-            <SliderControl label="Blush" value={makeup.blush} onChange={(v) => setMakeup({ blush: v })} />
-            <SliderControl label="Highlighter" value={makeup.highlighter} onChange={(v) => setMakeup({ highlighter: v })} />
-            <SliderControl label="Contour" value={makeup.contour} onChange={(v) => setMakeup({ contour: v })} />
-            <SliderControl label="Eyeshadow" value={makeup.eyeshadow} onChange={(v) => setMakeup({ eyeshadow: v })} />
-            <div className="flex gap-2">
-              {["#d6a493", "#ec4899", "#a855f7", "#06b6d4", "#f59e0b", "#4c1d95"].map((hex) => (
-                <button
-                  key={hex}
-                  onClick={() => setMakeup({ eyeshadowColor: hex })}
-                  className={`h-6 w-6 rounded-full border-2 ${makeup.eyeshadowColor === hex ? "border-white scale-110" : "border-white/20"}`}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
-            </div>
-            <SliderControl label="Eyeliner" value={makeup.eyeliner} onChange={(v) => setMakeup({ eyeliner: v })} />
-            <SliderControl label="Mascara" value={makeup.mascara} onChange={(v) => setMakeup({ mascara: v })} />
-            <SectionLabel title="Lipstick & Lip Gloss" />
-            <div className="flex gap-2">
-              {["#c4747e", "#b94a5e", "#9f1239", "#db2777", "#7c2d12", "#d97706"].map((hex) => (
-                <button
-                  key={hex}
-                  onClick={() => setMakeup({ lipstickColor: hex })}
-                  className={`h-6 w-6 rounded-full border-2 ${makeup.lipstickColor === hex ? "border-white scale-110" : "border-white/20"}`}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
-            </div>
-            <SliderControl label="Lipstick Intensity" value={makeup.lipstickOpacity} onChange={(v) => setMakeup({ lipstickOpacity: v })} />
-            <SliderControl label="Lip Gloss Shine" value={makeup.lipGloss} onChange={(v) => setMakeup({ lipGloss: v })} />
-          </div>
-        )}
-
-        {/* POSE & EXPRESSION */}
-        {tab === "pose" && (
-          <div className="space-y-4">
-            <SectionLabel title="Pose" />
-            <div className="grid grid-cols-3 gap-2">
-              {(["relaxed", "wave", "confident", "thinking", "cheer", "runway"] as PoseType[]).map((p) => (
-                <Chip key={p} active={character.pose === p} onClick={() => update({ pose: p })}>
-                  {p}
-                </Chip>
-              ))}
-            </div>
-
-            <SectionLabel title="Facial Expression" />
-            <div className="grid grid-cols-3 gap-2">
-              {(["smile", "happy", "excited", "playful", "caring", "calm", "surprised"] as ExpressionType[]).map((ex) => (
-                <Chip key={ex} active={character.expression === ex} onClick={() => update({ expression: ex })}>
-                  {ex}
-                </Chip>
-              ))}
-            </div>
-
-            <SectionLabel title="Photorealistic 3D Model (.GLB / .GLTF)" />
-            <p className="text-[11px] text-muted leading-relaxed">
-              Want exact Character Creator 4 / MetaHuman / Blender photorealism? Upload an exported <code>.glb</code> human rig
-              below (with ARKit/CC4 blendshapes for live lip-sync &amp; blinking!) or paste a hosted URL.
-            </p>
-            <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-teal-400/50 bg-teal-500/10 px-4 py-3 text-xs font-semibold text-teal-300 hover:bg-teal-500/20 cursor-pointer transition">
-              Upload local .glb / .gltf Character Rig
-              <input
-                type="file"
-                accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const objUrl = URL.createObjectURL(file);
-                  update({ external_glb_url: objUrl });
-                  showToast(`Loaded "${file.name}" into 3D viewport!`);
-                }}
+              <LiveSlider
+                label="Body Build (Slim ↔ Curvy/Full)"
+                min={0.86}
+                max={1.18}
+                value={tw.bodyWidth ?? 1.0}
+                onChange={(v) => setTw({ bodyWidth: v })}
               />
-            </label>
-            <div className="flex gap-2">
-              <input
-                value={character.external_glb_url || ""}
-                onChange={(e) => update({ external_glb_url: e.target.value })}
-                placeholder="https://.../cc4-character.glb"
-                className="flex-1 rounded-xl border border-white/15 bg-black/5 dark:bg-white/5 px-3 py-2 text-xs outline-none focus:border-teal-400"
+              <LiveSlider
+                label="Shoulder Frame"
+                min={0.15}
+                max={0.95}
+                value={character.body_params.shoulderWidth}
+                onChange={(v) => update({ body_params: { ...character.body_params, shoulderWidth: v } })}
               />
-              {character.external_glb_url && (
-                <button
-                  onClick={() => update({ external_glb_url: "" })}
-                  className="rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-muted hover:text-foreground"
-                >
-                  Clear
-                </button>
-              )}
             </div>
-          </div>
-        )}
+          )}
+
+          {/* OUTFIT COLORS */}
+          {tab === "outfit" && (
+            <div className="space-y-5">
+              <Title text="Top / Outfit Color" />
+              <div className="flex flex-wrap gap-2">
+                {CLOTH_SWATCHES.map((hex) => (
+                  <button
+                    key={hex}
+                    onClick={() => update({ outfit_params: { ...character.outfit_params, topColor: hex, dressColor: hex, indianColor: hex } })}
+                    className={`h-9 w-9 rounded-full border-2 transition ${character.outfit_params.topColor === hex ? "scale-110 border-pink-400 ring-2 ring-pink-400/40" : "border-white/20"}`}
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </div>
+
+              <Title text="Bottoms Color" />
+              <div className="flex flex-wrap gap-2">
+                {CLOTH_SWATCHES.map((hex) => (
+                  <button
+                    key={hex}
+                    onClick={() => update({ outfit_params: { ...character.outfit_params, bottomColor: hex } })}
+                    className={`h-9 w-9 rounded-full border-2 transition ${character.outfit_params.bottomColor === hex ? "scale-110 border-violet-400 ring-2 ring-violet-400/40" : "border-white/20"}`}
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </div>
+
+              <Title text="Shoes Color" />
+              <div className="flex flex-wrap gap-2">
+                {CLOTH_SWATCHES.map((hex) => (
+                  <button
+                    key={hex}
+                    onClick={() => update({ outfit_params: { ...character.outfit_params, footwearColor: hex } })}
+                    className={`h-9 w-9 rounded-full border-2 transition ${character.outfit_params.footwearColor === hex ? "scale-110 border-amber-400 ring-2 ring-amber-400/40" : "border-white/20"}`}
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* REAL 3D ACCESSORIES */}
+          {tab === "gear" && (
+            <div className="space-y-5">
+              <Title text="Eyewear" />
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {([["none", "None"], ["clear", "Specs"], ["shades", "Shades"], ["gold", "Gold"], ["rose", "Rose Y2K"]] as const).map(([id, lbl]) => (
+                  <Pill key={id} active={(tw.glassesStyle || "none") === id} onClick={() => setTw({ glassesStyle: id })}>
+                    {lbl}
+                  </Pill>
+                ))}
+              </div>
+
+              <Title text="Headwear & Audio" />
+              <div className="grid sm:grid-cols-3 gap-2.5">
+                <ToggleCard
+                  label="🎧 Studio Headphones"
+                  active={Boolean(tw.headphones)}
+                  onClick={() => setTw({ headphones: !tw.headphones })}
+                />
+                <ToggleCard
+                  label="🎀 Satin Headband"
+                  active={Boolean(tw.headband)}
+                  onClick={() => setTw({ headband: !tw.headband })}
+                />
+                <ToggleCard
+                  label="👑 Royal Tiara"
+                  active={Boolean(tw.tiara)}
+                  onClick={() => setTw({ tiara: !tw.tiara })}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* POSE & EXPRESSION */}
+          {tab === "pose" && (
+            <div className="space-y-5">
+              <Title text="Mood Expression" />
+              <div className="grid grid-cols-3 gap-2">
+                {(["smile", "happy", "excited", "playful", "caring", "calm", "surprised"] as ExpressionType[]).map((ex) => (
+                  <Pill key={ex} active={character.expression === ex} onClick={() => update({ expression: ex })}>
+                    {ex}
+                  </Pill>
+                ))}
+              </div>
+
+              <Title text="Body Pose" />
+              <div className="grid grid-cols-3 gap-2">
+                {(["relaxed", "wave", "confident", "thinking", "cheer"] as PoseType[]).map((p) => (
+                  <Pill key={p} active={character.pose === p} onClick={() => update({ pose: p })}>
+                    {p}
+                  </Pill>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function SectionLabel({ title }: { title: string }) {
-  return <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-muted">{title}</h3>;
+function Title({ text }: { text: string }) {
+  return <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-muted">{text}</h3>;
 }
 
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function Pill({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
       onClick={onClick}
-      className={`rounded-full px-3 py-1.5 text-xs font-medium capitalize transition ${
-        active
-          ? "bg-gradient-to-r from-pink-500 to-violet-600 text-white shadow-sm"
-          : "bg-black/5 dark:bg-white/5 text-muted hover:text-foreground hover:bg-black/10 dark:hover:bg-white/10"
+      className={`rounded-full px-3 py-2 text-xs font-semibold capitalize transition ${
+        active ? "bg-gradient-to-r from-pink-500 to-violet-600 text-white shadow-sm" : "bg-black/5 dark:bg-white/5 text-muted hover:text-foreground"
       }`}
     >
       {children}
@@ -448,7 +530,20 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
-function SliderControl({
+function ToggleCard({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`rounded-2xl border px-3 py-3 text-xs font-semibold transition ${
+        active ? "border-pink-500 bg-pink-500/15 text-pink-200" : "border-white/10 bg-black/5 dark:bg-white/5 text-muted hover:text-foreground"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+function LiveSlider({
   label,
   value,
   onChange,
@@ -462,9 +557,9 @@ function SliderControl({
   max?: number;
 }) {
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       <div className="flex justify-between text-xs">
-        <span className="font-medium">{label}</span>
+        <span className="font-semibold">{label}</span>
         <span className="text-muted tabular-nums">{Math.round(((value - min) / (max - min)) * 100)}%</span>
       </div>
       <input
@@ -474,7 +569,7 @@ function SliderControl({
         step={0.01}
         value={value}
         onChange={(e) => onChange(parseFloat(e.target.value))}
-        className="w-full accent-pink-500 h-1.5 cursor-pointer"
+        className="w-full accent-pink-500 h-2 cursor-pointer"
       />
     </div>
   );
