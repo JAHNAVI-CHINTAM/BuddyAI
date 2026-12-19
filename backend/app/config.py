@@ -19,9 +19,10 @@ def _load_dotenv_file(path: Path) -> None:
         os.environ.setdefault(key, value)
 
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = BACKEND_DIR.parent
 _load_dotenv_file(ROOT_DIR / ".env")
-_load_dotenv_file(ROOT_DIR / "backend" / ".env")
+_load_dotenv_file(BACKEND_DIR / ".env")
 
 
 class Settings:
@@ -47,7 +48,7 @@ class Settings:
         )
 
         # Default to local SQLite file if DATABASE_URL isn't provided
-        default_db = f"sqlite:///{(ROOT_DIR / 'backend' / 'buddyai.db').as_posix()}"
+        default_db = f"sqlite:///{(BACKEND_DIR / 'buddyai.db').as_posix()}"
         raw_db_url = os.getenv("DATABASE_URL", default_db).strip()
         # Render / Heroku / Railway often supply postgres:// or postgresql:// URLs
         if raw_db_url.startswith("postgres://"):
@@ -63,7 +64,7 @@ class Settings:
         self.cors_origins: List[str] = [o.strip().rstrip("/") for o in raw_origins.split(",") if o.strip()]
         self.cors_origin_regex: str = os.getenv("CORS_ORIGIN_REGEX", "").strip()
 
-        self.upload_dir: Path = Path(os.getenv("UPLOAD_DIR", str(ROOT_DIR / "backend" / "uploads")))
+        self.upload_dir: Path = Path(os.getenv("UPLOAD_DIR", str(BACKEND_DIR / "uploads")))
         self.max_upload_mb: int = int(os.getenv("MAX_UPLOAD_MB", "8"))
         self.redis_url: str = os.getenv("REDIS_URL", "")
 

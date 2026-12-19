@@ -26,6 +26,8 @@ services:
         fromDatabase:
           name: buddyai-db
           property: connectionString
+      - key: UPLOAD_DIR
+        value: /app/uploads
       - key: CORS_ORIGINS
         value: https://buddyai-web.onrender.com
       - key: CORS_ORIGIN_REGEX
