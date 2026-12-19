@@ -41,6 +41,7 @@ export interface BodyParams {
 
 export interface HairParams {
   style:
+    | "side_swept_ombre"
     | "straight_long"
     | "wavy_long"
     | "curly_voluminous"

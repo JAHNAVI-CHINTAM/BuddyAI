@@ -219,6 +219,7 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
+                  ["side_swept_ombre", "Side-Swept Ombre ✨"],
                   ["straight_long", "Straight Long"],
                   ["wavy_long", "Wavy Long"],
                   ["curly_voluminous", "Curly Volume"],
@@ -250,9 +251,9 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
               ))}
             </div>
 
-            <SectionLabel title="Highlights" />
+            <SectionLabel title="Highlights / Ombre Tips" />
             <div className="flex flex-wrap gap-2">
-              {["#a855f7", "#ec4899", "#f59e0b", "#06b6d4", "#d97706", "#e2e8f0"].map((hex) => (
+              {["#4f9f9d", "#a855f7", "#ec4899", "#f59e0b", "#06b6d4", "#d97706", "#e2e8f0"].map((hex) => (
                 <button
                   key={hex}
                   onClick={() => setHair({ highlightColor: hex })}
@@ -343,13 +344,42 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
               ))}
             </div>
 
-            <SectionLabel title="External GLTF/GLB Model Hook (Optional)" />
-            <input
-              value={character.external_glb_url || ""}
-              onChange={(e) => update({ external_glb_url: e.target.value })}
-              placeholder="https://.../custom-rig.glb (Blender export)"
-              className="w-full rounded-xl border border-white/15 bg-black/5 dark:bg-white/5 px-3 py-2 text-xs outline-none focus:border-pink-500"
-            />
+            <SectionLabel title="Photorealistic 3D Model (.GLB / .GLTF)" />
+            <p className="text-[11px] text-muted leading-relaxed">
+              Want exact Character Creator 4 / MetaHuman / Blender photorealism? Upload an exported <code>.glb</code> human rig
+              below (with ARKit/CC4 blendshapes for live lip-sync &amp; blinking!) or paste a hosted URL.
+            </p>
+            <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-teal-400/50 bg-teal-500/10 px-4 py-3 text-xs font-semibold text-teal-300 hover:bg-teal-500/20 cursor-pointer transition">
+              Upload local .glb / .gltf Character Rig
+              <input
+                type="file"
+                accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const objUrl = URL.createObjectURL(file);
+                  update({ external_glb_url: objUrl });
+                  showToast(`Loaded "${file.name}" into 3D viewport!`);
+                }}
+              />
+            </label>
+            <div className="flex gap-2">
+              <input
+                value={character.external_glb_url || ""}
+                onChange={(e) => update({ external_glb_url: e.target.value })}
+                placeholder="https://.../cc4-character.glb"
+                className="flex-1 rounded-xl border border-white/15 bg-black/5 dark:bg-white/5 px-3 py-2 text-xs outline-none focus:border-teal-400"
+              />
+              {character.external_glb_url && (
+                <button
+                  onClick={() => update({ external_glb_url: "" })}
+                  className="rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-muted hover:text-foreground"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
