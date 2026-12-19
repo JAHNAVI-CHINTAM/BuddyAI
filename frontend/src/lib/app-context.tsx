@@ -71,7 +71,7 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const LS_KEY = "buddyai_local_state_v1";
+const LS_KEY = "buddyai_local_state_v2";
 
 interface LocalPersisted {
   user: UserProfile | null;
@@ -174,8 +174,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const chars = await apiRequest<CharacterData[]>("/api/characters");
             const av = chars.find((c) => c.role === "avatar");
             const bd = chars.find((c) => c.role === "buddy");
-            if (av) setAvatar({ ...DEFAULT_AVATAR, ...av });
-            if (bd) setBuddy({ ...DEFAULT_BUDDY, ...bd });
+            if (av) setAvatar({ ...DEFAULT_AVATAR, ...av, external_glb_url: av.external_glb_url || DEFAULT_AVATAR.external_glb_url });
+            if (bd) setBuddy({ ...DEFAULT_BUDDY, ...bd, external_glb_url: bd.external_glb_url || DEFAULT_BUDDY.external_glb_url });
           } catch {
             // keep local defaults
           }

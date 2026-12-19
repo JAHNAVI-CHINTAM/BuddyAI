@@ -5,6 +5,7 @@ export const DEFAULT_AVATAR: CharacterData = {
   name: "Me",
   pose: "relaxed",
   expression: "smile",
+  external_glb_url: "/models/brunette.glb",
   face_params: {
     skinTone: "#c68e6c",
     undertone: "golden",
@@ -74,7 +75,8 @@ export const DEFAULT_BUDDY: CharacterData = {
   role: "buddy",
   name: "Nova",
   pose: "relaxed",
-  expression: "calm",
+  expression: "smile",
+  external_glb_url: "/models/avaturn.glb",
   face_params: {
     skinTone: "#f0dbd0",
     undertone: "cool",
@@ -137,6 +139,27 @@ export const DEFAULT_BUDDY: CharacterData = {
     accessories: [],
   },
 };
+
+export const HUMAN_GLB_PRESETS = [
+  {
+    id: "avaturn",
+    name: "Avaturn Realistic",
+    subtitle: "Photorealistic sculpted human with full facial rig & ARKit lip-sync",
+    url: "/models/avaturn.glb",
+  },
+  {
+    id: "avatarsdk",
+    name: "AvatarSDK Realistic",
+    subtitle: "Detailed human face & body with ARKit expressions",
+    url: "/models/avatarsdk.glb",
+  },
+  {
+    id: "brunette",
+    name: "Brunette Human",
+    subtitle: "Fast-loading (4.5 MB) human with glasses, outfit & visemes",
+    url: "/models/brunette.glb",
+  },
+];
 
 export const SKIN_TONES = [
   "#fae7dc", "#f3d5c3", "#e9c1a6", "#dfb093", "#d49c78",

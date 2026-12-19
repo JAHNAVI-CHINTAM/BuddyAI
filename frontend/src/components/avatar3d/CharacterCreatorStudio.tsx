@@ -5,6 +5,7 @@ import { Palette, Save, Scissors, Smile, Sparkles, User } from "lucide-react";
 import {
   EYE_COLORS,
   HAIR_COLORS,
+  HUMAN_GLB_PRESETS,
   MAKEUP_PRESETS,
   SKIN_TONES,
 } from "@/lib/avatar-defaults";
@@ -90,6 +91,47 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
 
       {/* Studio Customization Panel */}
       <div className="lg:col-span-5 glass-panel rounded-3xl p-5 flex flex-col gap-5 max-h-[700px] overflow-y-auto">
+        {/* Real Sculpted 3D Human Base Selector */}
+        <div className="space-y-2">
+          <SectionLabel title="Realistic 3D Human Model" />
+          <div className="grid grid-cols-3 gap-1.5">
+            {HUMAN_GLB_PRESETS.map((preset) => {
+              const active = (character.external_glb_url || (role === "buddy" ? "/models/avaturn.glb" : "/models/brunette.glb")) === preset.url;
+              return (
+                <button
+                  key={preset.id}
+                  onClick={() => {
+                    update({ external_glb_url: preset.url });
+                    showToast(`Switched ${character.name} to ${preset.name}!`);
+                  }}
+                  title={preset.subtitle}
+                  className={`rounded-xl px-2 py-2 text-[11px] font-semibold transition border ${
+                    active
+                      ? "border-teal-400 bg-teal-500/20 text-teal-200"
+                      : "border-white/10 bg-black/5 dark:bg-white/5 text-muted hover:text-foreground"
+                  }`}
+                >
+                  {preset.name.replace(" Realistic", "")}
+                </button>
+              );
+            })}
+          </div>
+          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-teal-400/45 bg-teal-500/10 px-3 py-2 text-[11px] font-semibold text-teal-300 hover:bg-teal-500/20 cursor-pointer transition">
+            + Upload your own CC4 / Blender / Avaturn .glb
+            <input
+              type="file"
+              accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                update({ external_glb_url: URL.createObjectURL(file) });
+                showToast(`Loaded "${file.name}"!`);
+              }}
+            />
+          </label>
+        </div>
+
         {/* Category Tabs */}
         <div className="grid grid-cols-5 gap-1 rounded-2xl bg-black/5 dark:bg-white/5 p-1">
           {(
