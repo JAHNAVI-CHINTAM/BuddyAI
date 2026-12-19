@@ -1,0 +1,9 @@
+{
+  "name": "BuddyAI — AI Companion World",
+  "short_name": "BuddyAI",
+  "description": "Immersive voice-only AI companion world with realistic 3D avatars, fashion studio, multiplayer games, and mood-based music.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090712",
+  "theme_color": "#ec4899"
+}
