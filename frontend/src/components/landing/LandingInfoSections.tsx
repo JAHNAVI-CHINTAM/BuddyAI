@@ -279,7 +279,7 @@ export function LandingInfoSections() {
             ) : (
               <div className="space-y-2.5 text-xs sm:text-sm text-muted leading-relaxed">
                 <p>BuddyAI provides an AI companion experience for entertainment, creativity, games, and music discovery. Your companion is artificial intelligence — not a human or licensed professional.</p>
-                <p>Use respectful language when naming characters, joining rooms, or uploading inspiration images. Bundled sample 3D models are licensed for non-commercial demo use.</p>
+                <p>Use respectful language when naming characters, joining rooms, or uploading inspiration images. BuddyAI&apos;s original stylized 3D characters can be customized and exported as .GLB files directly in your browser.</p>
                 <p>External music links open authorized services (Spotify, YouTube Music); BuddyAI never distributes copyrighted audio without permission.</p>
               </div>
             )}

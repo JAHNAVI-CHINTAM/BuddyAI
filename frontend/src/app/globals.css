@@ -18,16 +18,16 @@
 }
 
 .dark {
-  /* Premium Dark Theme: Deep Obsidian, Velvet Purple, Soft Lavender & Subtle Teal */
-  --surface: 8 7 15;
-  --surface-elevated: 16 14 29;
-  --foreground: 246 244 255;
-  --muted: 162 156 192;
-  --accent: 139 92 246;
-  --accent-2: 196 181 253;
-  --accent-3: 45 212 191;
-  --glass-bg: rgba(19, 16, 36, 0.72);
-  --glass-border: rgba(196, 181, 253, 0.12);
+  /* Dreamy Pastel Pink, Lavender Purple & Sky Blue over Deep Twilight */
+  --surface: 14 10 26;
+  --surface-elevated: 24 18 42;
+  --foreground: 252 246 255;
+  --muted: 192 178 218;
+  --accent: 192 132 252;
+  --accent-2: 249 168 212;
+  --accent-3: 103 232 249;
+  --glass-bg: rgba(29, 20, 48, 0.72);
+  --glass-border: rgba(249, 168, 212, 0.18);
 }
 
 html,
@@ -40,12 +40,12 @@ body {
   overflow-x: hidden;
 }
 
-/* Signature Atmospheric Universe Backdrop */
+/* Dreamy Pastel Pink / Lavender / Sky-Blue Atmospheric Backdrop */
 .aura-bg {
   background:
-    radial-gradient(ellipse 68% 50% at 14% 6%, rgba(124, 58, 237, 0.22), transparent 62%),
-    radial-gradient(ellipse 58% 46% at 86% 12%, rgba(45, 212, 191, 0.12), transparent 60%),
-    radial-gradient(ellipse 55% 42% at 50% 96%, rgba(167, 139, 250, 0.14), transparent 68%),
+    radial-gradient(ellipse 68% 50% at 14% 6%, rgba(244, 114, 182, 0.24), transparent 62%),
+    radial-gradient(ellipse 58% 46% at 86% 12%, rgba(103, 232, 249, 0.18), transparent 60%),
+    radial-gradient(ellipse 55% 42% at 50% 96%, rgba(168, 85, 247, 0.2), transparent 68%),
     rgb(var(--surface));
 }
 
@@ -72,18 +72,18 @@ body {
 }
 
 .text-gradient {
-  background: linear-gradient(125deg, #c4b5fd 0%, #8b5cf6 48%, #2dd4bf 100%);
+  background: linear-gradient(125deg, #f9a8d4 0%, #c084fc 48%, #7dd3fc 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 52%, #0d9488 100%);
+  background: linear-gradient(135deg, #ec4899 0%, #9333ea 52%, #0ea5e9 100%);
   color: #ffffff;
   box-shadow:
-    0 14px 32px -10px rgba(124, 58, 237, 0.58),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    0 14px 32px -10px rgba(236, 72, 153, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
 }
 
@@ -91,8 +91,8 @@ body {
   transform: translateY(-1px);
   filter: brightness(1.08);
   box-shadow:
-    0 18px 38px -10px rgba(45, 212, 191, 0.38),
-    0 10px 26px -8px rgba(139, 92, 246, 0.58);
+    0 18px 38px -10px rgba(103, 232, 249, 0.42),
+    0 10px 26px -8px rgba(236, 72, 153, 0.52);
 }
 
 .btn-primary:active {

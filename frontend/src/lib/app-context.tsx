@@ -109,7 +109,7 @@ interface AppContextValue {
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
-const LS_KEY = "buddyai_universe_v4";
+const LS_KEY = "buddyai_universe_v5";
 
 const DEFAULT_PERSONA: CompanionPersona = {
   personality_preset: "best_friend",

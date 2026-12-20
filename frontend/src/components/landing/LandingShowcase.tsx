@@ -154,27 +154,27 @@ export function LandingShowcase() {
       {/* 1. SEPARATE VISUAL PREVIEWS: MY AVATAR & MY BUDDY */}
       <section id="characters" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 space-y-8">
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <Badge icon={Sparkles} text="Two Realistic Characters" />
+          <Badge icon={Sparkles} text="Two Stylized 3D Characters" />
           <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
             Style <span className="text-gradient">My Avatar</span> &amp; <span className="text-gradient">My Buddy</span>.
           </h2>
           <p className="text-sm sm:text-base text-muted">
-            Two separate realistic humans — rotate them 360°, change their hair color, skin glow,
-            eyes, expressions, and accessories anytime.
+            Two adorable, expressive 3D characters — rotate them 360°, customize glossy eyes,
+            sculpted hairstyles, streetwear, Indian couture, poses and expressions live.
           </p>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* My Avatar Card */}
           <div className="glass-panel glass-panel-hover rounded-[2rem] p-5 space-y-4">
-            <LazyAvatarStage character={avatar} cameraView="face" heightClass="h-[340px] sm:h-[380px]" showControls label="Scroll to preview My Avatar in 3D" />
+            <LazyAvatarStage character={avatar} cameraView="full" heightClass="h-[360px] sm:h-[420px]" showControls label="Scroll to preview My Avatar in 3D" />
             <div className="flex items-center justify-between gap-3 px-1">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-pink-300 flex items-center gap-1.5">
                   <User className="h-3.5 w-3.5" /> My Avatar
                 </p>
                 <h3 className="font-display text-2xl font-bold">{avatar.name}</h3>
-                <p className="text-xs text-muted">Your personal look, hair, eyes &amp; saved outfits.</p>
+                <p className="text-xs text-muted">Your personal look, glossy eyes, hair &amp; saved outfits.</p>
               </div>
               <Link href="/studio/avatar" className="btn-primary shrink-0 rounded-full px-5 py-2.5 text-xs font-bold">
                 Customize →
@@ -184,10 +184,10 @@ export function LandingShowcase() {
 
           {/* My Buddy Card */}
           <div className="glass-panel glass-panel-hover rounded-[2rem] p-5 space-y-4">
-            <LazyAvatarStage character={buddy} cameraView="face" heightClass="h-[340px] sm:h-[380px]" showControls label="Scroll to preview My Buddy in 3D" />
+            <LazyAvatarStage character={buddy} cameraView="full" heightClass="h-[360px] sm:h-[420px]" showControls label="Scroll to preview My Buddy in 3D" />
             <div className="flex items-center justify-between gap-3 px-1">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-teal-300 flex items-center gap-1.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5" /> My Buddy (AI)
                 </p>
                 <h3 className="font-display text-2xl font-bold">{buddy.name}</h3>

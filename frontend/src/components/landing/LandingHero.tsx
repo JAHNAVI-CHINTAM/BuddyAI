@@ -17,25 +17,19 @@ const PARTICLES = [
 ];
 
 const HERO_EXPRESSIONS: { id: ExpressionType; label: string }[] = [
-  { id: "smile", label: "Smile" },
   { id: "happy", label: "Happy" },
-  { id: "playful", label: "Playful" },
-  { id: "calm", label: "Calm" },
+  { id: "shy", label: "Shy" },
+  { id: "laughing", label: "Laughing" },
+  { id: "excited", label: "Excited" },
 ];
 
 export function LandingHero() {
-  const { avatar, updateAvatar, buddy } = useApp();
+  const { avatar, buddy, updateBuddy } = useApp();
   const [pulseTalk, setPulseTalk] = useState(false);
-
-  const novaHero = {
-    ...avatar,
-    name: buddy.name || "Nova",
-    role: "buddy" as const,
-  };
 
   return (
     <section className="relative overflow-hidden pt-6 pb-16 sm:pt-10 sm:pb-24">
-      {/* Cinematic Midnight Atmosphere & Subtle Particles */}
+      {/* Dreamy Pastel Pink, Purple & Sky-Blue Atmosphere */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         {PARTICLES.map((p, idx) => (
           <span
@@ -44,26 +38,26 @@ export function LandingHero() {
             style={{ left: p.left, top: p.top, width: p.size, height: p.size, animationDelay: p.delay }}
           />
         ))}
-        <div className="absolute -top-36 left-1/5 h-[480px] w-[480px] rounded-full bg-violet-600/22 blur-[135px]" />
-        <div className="absolute top-16 right-0 h-[440px] w-[440px] rounded-full bg-teal-400/14 blur-[125px]" />
+        <div className="absolute -top-36 left-1/5 h-[480px] w-[480px] rounded-full bg-pink-500/20 blur-[135px]" />
+        <div className="absolute top-16 right-0 h-[440px] w-[440px] rounded-full bg-sky-400/18 blur-[125px]" />
       </div>
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 grid gap-10 lg:grid-cols-12 items-center">
         {/* Balanced Typography Column */}
         <div className="lg:col-span-5 space-y-6 text-center lg:text-left">
-          <div className="inline-flex items-center gap-2 rounded-full border border-violet-300/25 bg-violet-500/10 px-4 py-1.5 text-xs font-semibold text-violet-200 backdrop-blur-md">
-            <Sparkles className="h-3.5 w-3.5 text-teal-300" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-pink-300/30 bg-pink-500/10 px-4 py-1.5 text-xs font-semibold text-pink-200 backdrop-blur-md">
+            <Sparkles className="h-3.5 w-3.5 text-sky-300" />
             Not a chatbot. A living companion universe.
           </div>
 
           <h1 className="font-display text-5xl sm:text-6xl xl:text-[70px] font-bold leading-[1.03] tracking-tight">
             Your world with{" "}
-            <span className="text-gradient">{novaHero.name}.</span>
+            <span className="text-gradient">{buddy.name || "Nova"}.</span>
           </h1>
 
           <p className="text-base sm:text-lg text-muted leading-relaxed max-w-lg mx-auto lg:mx-0">
-            Create your own avatar, meet your AI companion, talk naturally, explore fashion,
-            play games and discover music.
+            Create your adorable 3D avatar, style your AI best friend, talk naturally, explore
+            streetwear &amp; Indian couture, play games and discover music.
           </p>
 
           {/* Prominent Primary & Secondary CTAs */}
@@ -78,12 +72,12 @@ export function LandingHero() {
               href="/voice"
               className="btn-ghost inline-flex items-center gap-2 rounded-full px-7 py-4 text-sm sm:text-base font-semibold"
             >
-              <Mic className="h-4 w-4 text-teal-300" /> Talk to {novaHero.name}
+              <Mic className="h-4 w-4 text-sky-300" /> Talk to {buddy.name || "Nova"}
             </Link>
           </div>
 
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs text-muted">
-            <Link href="/auth" className="font-semibold text-violet-300 hover:text-teal-300 transition underline underline-offset-4">
+            <Link href="/auth" className="font-semibold text-pink-300 hover:text-sky-300 transition underline underline-offset-4">
               Sign In
             </Link>
             <span>•</span>
@@ -95,16 +89,16 @@ export function LandingHero() {
           {/* Simple Interactive Expression & Voice Preview Controls */}
           <div className="pt-2 space-y-2">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">
-              Try {novaHero.name}&apos;s live expressions
+              Try {buddy.name || "Nova"}&apos;s live expressions
             </p>
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-1.5">
               {HERO_EXPRESSIONS.map((ex) => (
                 <button
                   key={ex.id}
-                  onClick={() => updateAvatar({ expression: ex.id })}
+                  onClick={() => updateBuddy({ expression: ex.id })}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                    avatar.expression === ex.id
-                      ? "bg-gradient-to-r from-violet-600 to-teal-500 text-white shadow-md"
+                    buddy.expression === ex.id
+                      ? "bg-gradient-to-r from-pink-500 via-purple-500 to-sky-500 text-white shadow-md"
                       : "btn-ghost text-muted hover:text-foreground"
                   }`}
                 >
@@ -115,7 +109,7 @@ export function LandingHero() {
                 onClick={() => setPulseTalk((p) => !p)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   pulseTalk
-                    ? "border border-teal-400/50 bg-teal-500/20 text-teal-200"
+                    ? "border border-sky-400/50 bg-sky-500/20 text-sky-200"
                     : "btn-ghost text-muted hover:text-foreground"
                 }`}
               >
@@ -126,25 +120,26 @@ export function LandingHero() {
           </div>
         </div>
 
-        {/* Large Cinematic 3D Nova Showcase */}
+        {/* Iconic Duo Stylized 3D Stage (matching reference side-by-side vibe!) */}
         <div className="lg:col-span-7 relative">
-          <div className="pointer-events-none absolute -inset-4 rounded-[2.5rem] bg-gradient-to-tr from-violet-600/25 via-purple-500/12 to-teal-400/22 blur-2xl" />
+          <div className="pointer-events-none absolute -inset-4 rounded-[2.5rem] bg-gradient-to-tr from-pink-400/30 via-purple-400/20 to-sky-300/30 blur-2xl" />
           <div className="relative">
             <HumanAvatarViewer
-              character={novaHero}
-              cameraView="face"
+              character={avatar}
+              buddyCharacter={buddy}
+              cameraView="full"
               isSpeaking={pulseTalk}
-              heightClass="h-[460px] sm:h-[580px] lg:h-[640px]"
+              heightClass="h-[460px] sm:h-[560px] lg:h-[620px]"
               showControls
             />
 
             {/* Floating Voice Waveform Indicator */}
-            <div className="pointer-events-none absolute top-4 left-4 flex items-center gap-3 rounded-full bg-black/50 border border-violet-300/20 px-4 py-2 backdrop-blur-xl">
+            <div className="pointer-events-none absolute top-4 left-4 flex items-center gap-3 rounded-full bg-white/78 border border-violet-200/80 px-4 py-2 backdrop-blur-xl shadow-sm">
               <div className="flex items-end gap-[3px] h-4" aria-hidden="true">
                 {[0.4, 0.9, 0.55, 1, 0.72, 0.48, 0.85].map((h, i) => (
                   <span
                     key={i}
-                    className={`w-[3px] rounded-full bg-gradient-to-t from-violet-400 to-teal-300 ${
+                    className={`w-[3px] rounded-full bg-gradient-to-t from-pink-500 via-purple-500 to-sky-400 ${
                       pulseTalk ? "voice-bar" : "opacity-75"
                     }`}
                     style={{
@@ -154,8 +149,8 @@ export function LandingHero() {
                   />
                 ))}
               </div>
-              <span className="text-[11px] font-semibold text-white/90">
-                {novaHero.name} • {pulseTalk ? "Speaking live" : "Blinking & breathing"}
+              <span className="text-[11px] font-bold text-violet-950">
+                {avatar.name} &amp; {buddy.name || "Nova"} • {pulseTalk ? "Speaking live" : "Waving & blinking"}
               </span>
             </div>
           </div>

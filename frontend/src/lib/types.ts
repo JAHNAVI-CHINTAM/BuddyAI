@@ -41,6 +41,8 @@ export interface BodyParams {
 
 export interface HairParams {
   style:
+    | "female_long_wave"
+    | "male_textured"
     | "side_swept_ombre"
     | "straight_long"
     | "wavy_long"
@@ -130,12 +132,36 @@ export type FabricType =
   | "fleece"
   | "metallic";
 
-export type PoseType = "relaxed" | "wave" | "confident" | "thinking" | "cheer" | "runway";
-export type ExpressionType = "smile" | "happy" | "excited" | "playful" | "caring" | "calm" | "surprised";
+export type PoseType =
+  | "standing"
+  | "relaxed"
+  | "wave"
+  | "sitting"
+  | "dancing"
+  | "confident"
+  | "thinking"
+  | "cheer"
+  | "runway"
+  | "custom";
+
+export type ExpressionType =
+  | "happy"
+  | "shy"
+  | "laughing"
+  | "angry"
+  | "sleepy"
+  | "surprised"
+  | "excited"
+  | "sad"
+  | "smile"
+  | "playful"
+  | "caring"
+  | "calm";
 
 export interface CharacterData {
   id?: string;
   role: "avatar" | "buddy";
+  gender?: "female" | "male";
   name: string;
   pose: PoseType;
   expression: ExpressionType;
@@ -145,7 +171,7 @@ export interface CharacterData {
   hair_params: HairParams;
   makeup_params: MakeupParams;
   outfit_params: OutfitParams;
-  /** Real ARKit blendshape tweaks & live toggles that visibly morph the 3D GLB human */
+  /** Stylized 3D live tweaks & accessory toggles that visibly update the 3D character */
   studio_tweaks?: {
     skinTint?: string | null;
     skinGlow?: number;
@@ -173,6 +199,10 @@ export interface CharacterData {
     headphones?: boolean;
     headband?: boolean;
     tiara?: boolean;
+    earrings?: "none" | "hoops" | "jhumkas";
+    necklace?: "none" | "choker" | "chain" | "pearls";
+    bag?: "none" | "mini" | "tote";
+    hat?: "none" | "bucket" | "beanie" | "cap";
   };
 }
 

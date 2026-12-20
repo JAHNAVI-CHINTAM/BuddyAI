@@ -61,11 +61,11 @@ export function LazyAvatarStage({
         />
       ) : (
         <div
-          className={`w-full ${heightClass} rounded-3xl border border-violet-300/15 flex flex-col items-center justify-center gap-3 text-center px-6`}
-          style={{ background: "radial-gradient(circle at 50% 35%, #2d264a 0%, #19152c 55%, #0d0b19 100%)" }}
+          className={`w-full ${heightClass} rounded-[2rem] border border-pink-200/40 flex flex-col items-center justify-center gap-3 text-center px-6`}
+          style={{ background: "linear-gradient(120deg, #ffe0ee 0%, #ede4ff 52%, #d3ecff 100%)" }}
         >
-          <Sparkles className="h-6 w-6 text-teal-300 animate-pulse" />
-          <p className="text-xs font-medium text-muted">{label}</p>
+          <Sparkles className="h-6 w-6 text-purple-500 animate-pulse" />
+          <p className="text-xs font-semibold text-violet-900/75">{label}</p>
         </div>
       )}
     </div>
