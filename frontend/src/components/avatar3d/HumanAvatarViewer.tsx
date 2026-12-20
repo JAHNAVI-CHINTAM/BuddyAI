@@ -14,8 +14,14 @@ import {
   exportCharacterToGLB,
   type StylizedRig,
 } from "./stylized-builder";
+import {
+  animateLegacyChibiRig,
+  buildLegacyChibiCharacter,
+  disposeLegacyChibiRig,
+  type StylizedRig as LegacyRig,
+} from "./stylized-legacy";
 
-export type CameraView = "front" | "side" | "back" | "face" | "full";
+export type CameraView = "front" | "side" | "back" | "face" | "full" | "three_quarter";
 
 interface HumanAvatarViewerProps {
   character: CharacterData;
@@ -24,7 +30,10 @@ interface HumanAvatarViewerProps {
   isSpeaking?: boolean;
   heightClass?: string;
   showControls?: boolean;
+  engineVersion?: "bitmoji" | "legacy";
 }
+
+type AnyRig = StylizedRig | LegacyRig;
 
 export function HumanAvatarViewer({
   character,
@@ -33,13 +42,14 @@ export function HumanAvatarViewer({
   isSpeaking = false,
   heightClass = "h-[460px] sm:h-[540px]",
   showControls = true,
+  engineVersion = "bitmoji",
 }: HumanAvatarViewerProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
-  const avatarRigRef = useRef<StylizedRig | null>(null);
-  const buddyRigRef = useRef<StylizedRig | null>(null);
+  const avatarRigRef = useRef<AnyRig | null>(null);
+  const buddyRigRef = useRef<AnyRig | null>(null);
   const isSpeakingRef = useRef(isSpeaking);
   isSpeakingRef.current = isSpeaking;
 
@@ -48,48 +58,36 @@ export function HumanAvatarViewer({
   const [exporting, setExporting] = useState(false);
 
   const isDuo = Boolean(buddyCharacter);
+  const isLegacy = engineVersion === "legacy";
 
-  // Sync cameraView prop smoothly
   useEffect(() => {
     setView(cameraView);
   }, [cameraView]);
 
-  // Apply live expression override smoothly without rebuilding the mesh!
   useEffect(() => {
-    if (avatarRigRef.current) {
-      avatarRigRef.current.expression = liveExpr || character.expression;
-    }
-    if (buddyRigRef.current) {
-      buddyRigRef.current.expression = buddyCharacter?.expression || character.expression;
-    }
+    if (avatarRigRef.current) avatarRigRef.current.expression = liveExpr || character.expression;
+    if (buddyRigRef.current) buddyRigRef.current.expression = buddyCharacter?.expression || character.expression;
   }, [liveExpr, character.expression, buddyCharacter?.expression]);
 
-  // Update pose instantly without rebuilding the mesh
   useEffect(() => {
-    if (avatarRigRef.current) {
-      avatarRigRef.current.pose = character.pose;
-    }
-    if (buddyRigRef.current && buddyCharacter) {
-      buddyRigRef.current.pose = buddyCharacter.pose;
-    }
+    if (avatarRigRef.current) avatarRigRef.current.pose = character.pose;
+    if (buddyRigRef.current && buddyCharacter) buddyRigRef.current.pose = buddyCharacter.pose;
   }, [character.pose, buddyCharacter]);
 
-  // Initialize dreamy pastel pink / lavender / sky-blue studio scene once
+  // Initialize crisp dimensional studio portrait scene
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
     const scene = new THREE.Scene();
     sceneRef.current = scene;
-
-    // Signature soft pastel gradient backdrop matching the reference image!
     const backdropTex = createPastelStudioBackdrop();
     scene.background = backdropTex;
 
     const w = container.clientWidth || 640;
     const h = container.clientHeight || 520;
-    const camera = new THREE.PerspectiveCamera(32, w / h, 0.1, 60);
-    camera.position.set(0, 1.38, isDuo ? 4.45 : 3.55);
+    const camera = new THREE.PerspectiveCamera(30, w / h, 0.1, 60);
+    camera.position.set(0, 1.38, isDuo ? 4.8 : 4.2);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
@@ -99,22 +97,21 @@ export function HumanAvatarViewer({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.99;
+    renderer.toneMappingExposure = 0.96;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    // Subtle studio IBL reflections (eyes & jewelry gleam without washing out skin/hair!)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
     scene.environmentIntensity = 0.28;
 
-    // Calibrated Soft Pastel 3-Point Studio Lighting (radiant peach skin, zero blown glare!)
-    const hemi = new THREE.HemisphereLight(0xfff6fa, 0xd8c8f4, 0.92);
+    // Studio 3-point portrait lighting (sculpts cheeks, nose bridge, lips & hair cleanly!)
+    const hemi = new THREE.HemisphereLight(0xfff8fc, 0xd4c6ec, 0.85);
     scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xfff5ec, 1.28);
-    key.position.set(1.6, 3.2, 4.2);
+    const key = new THREE.DirectionalLight(0xfff4ea, 1.45);
+    key.position.set(2.2, 3.5, 4.0);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.near = 0.5;
@@ -123,21 +120,24 @@ export function HumanAvatarViewer({
     key.shadow.radius = 5;
     scene.add(key);
 
-    // Gentle diffused pink left fill/rim light (placed behind characters so zero forehead glare!)
-    const pinkRim = new THREE.PointLight(0xff84c4, 1.55, 10);
-    pinkRim.position.set(-2.9, 1.8, -1.2);
-    scene.add(pinkRim);
+    // Soft cool fill on opposite side for soft jawline definition
+    const fill = new THREE.DirectionalLight(0xe4eeff, 0.5);
+    fill.position.set(-2.8, 2.0, 2.5);
+    scene.add(fill);
 
-    // Gentle diffused sky-blue right fill/rim light (placed behind characters!)
-    const blueRim = new THREE.PointLight(0x74e4ff, 1.55, 10);
-    blueRim.position.set(2.9, 1.8, -1.2);
+    // Subtle pastel rim lights behind shoulders to separate hair cleanly from cyclorama
+    const pinkRim = new THREE.PointLight(0xff9cc8, 1.5, 10);
+    pinkRim.position.set(-2.6, 2.2, -1.5);
+    scene.add(pinkRim);
+    const blueRim = new THREE.PointLight(0x9ce8ff, 1.5, 10);
+    blueRim.position.set(2.6, 2.2, -1.5);
     scene.add(blueRim);
 
-    // Soft satin pastel floor disc for gentle grounding shadow
+    // Soft grounded studio floor disc
     const floorGeo = new THREE.CircleGeometry(5.5, 48);
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0xeae0fa,
-      roughness: 0.55,
+      color: 0xeae2f8,
+      roughness: 0.62,
       metalness: 0.02,
       transparent: true,
       opacity: 0.65,
@@ -147,26 +147,14 @@ export function HumanAvatarViewer({
     floor.receiveShadow = true;
     scene.add(floor);
 
-    // Soft atmospheric pink & cyan horizon neon strips pushed further back
-    const neonBarGeo = new THREE.CapsuleGeometry(0.036, 2.2, 6, 16);
-    neonBarGeo.rotateZ(Math.PI / 2);
-    const pinkBarMat = new THREE.MeshBasicMaterial({ color: 0xff92cf, transparent: true, opacity: 0.55 });
-    const cyanBarMat = new THREE.MeshBasicMaterial({ color: 0x86eaff, transparent: true, opacity: 0.55 });
-    const pinkBar = new THREE.Mesh(neonBarGeo, pinkBarMat);
-    pinkBar.position.set(-1.65, 0.05, -2.5);
-    scene.add(pinkBar);
-    const cyanBar = new THREE.Mesh(neonBarGeo, cyanBarMat);
-    cyanBar.position.set(1.65, 0.05, -2.5);
-    scene.add(cyanBar);
-
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 1.45;
-    controls.maxDistance = 6.2;
+    controls.minDistance = 0.95;
+    controls.maxDistance = 7.0;
     controls.maxPolarAngle = Math.PI * 0.51;
-    controls.minPolarAngle = Math.PI * 0.16;
-    controls.target.set(0, 1.12, 0);
+    controls.minPolarAngle = Math.PI * 0.14;
+    controls.target.set(0, 1.15, 0);
     controls.update();
     controlsRef.current = controls;
 
@@ -176,10 +164,12 @@ export function HumanAvatarViewer({
       rafId = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
       if (avatarRigRef.current) {
-        animateStylizedRig(avatarRigRef.current, t, isSpeakingRef.current && !buddyRigRef.current);
+        if (isLegacy) animateLegacyChibiRig(avatarRigRef.current as LegacyRig, t, isSpeakingRef.current && !buddyRigRef.current);
+        else animateStylizedRig(avatarRigRef.current as StylizedRig, t, isSpeakingRef.current && !buddyRigRef.current);
       }
       if (buddyRigRef.current) {
-        animateStylizedRig(buddyRigRef.current, t, isSpeakingRef.current);
+        if (isLegacy) animateLegacyChibiRig(buddyRigRef.current as LegacyRig, t, isSpeakingRef.current);
+        else animateStylizedRig(buddyRigRef.current as StylizedRig, t, isSpeakingRef.current);
       }
       controls.update();
       renderer.render(scene, camera);
@@ -206,23 +196,22 @@ export function HumanAvatarViewer({
       pmrem.dispose();
       floorGeo.dispose();
       floorMat.dispose();
-      neonBarGeo.dispose();
-      pinkBarMat.dispose();
-      cyanBarMat.dispose();
       if (avatarRigRef.current) {
-        disposeStylizedRig(avatarRigRef.current);
+        if (isLegacy) disposeLegacyChibiRig(avatarRigRef.current as LegacyRig);
+        else disposeStylizedRig(avatarRigRef.current as StylizedRig);
         avatarRigRef.current = null;
       }
       if (buddyRigRef.current) {
-        disposeStylizedRig(buddyRigRef.current);
+        if (isLegacy) disposeLegacyChibiRig(buddyRigRef.current as LegacyRig);
+        else disposeStylizedRig(buddyRigRef.current as StylizedRig);
         buddyRigRef.current = null;
       }
       renderer.dispose();
     };
-  }, [isDuo]);
+  }, [isDuo, isLegacy]);
 
-  // Rebuild primary character whenever customization changes (super fast & clean disposal!)
   const charKey = JSON.stringify({
+    engineVersion,
     role: character.role,
     gender: character.gender,
     face: character.face_params,
@@ -238,22 +227,23 @@ export function HumanAvatarViewer({
     if (!scene) return;
     if (avatarRigRef.current) {
       scene.remove(avatarRigRef.current.root);
-      disposeStylizedRig(avatarRigRef.current);
+      if (isLegacy) disposeLegacyChibiRig(avatarRigRef.current as LegacyRig);
+      else disposeStylizedRig(avatarRigRef.current as StylizedRig);
       avatarRigRef.current = null;
     }
-    const rig = buildStylizedCharacter(character);
+    const rig = isLegacy ? buildLegacyChibiCharacter(character) : buildStylizedCharacter(character);
     rig.expression = liveExpr || character.expression;
     rig.pose = character.pose;
-    rig.root.position.set(buddyCharacter ? -0.52 : 0, 0, 0);
+    rig.root.position.set(buddyCharacter ? (isLegacy ? -0.52 : -0.46) : 0, 0, 0);
     rig.root.rotation.y = buddyCharacter ? 0.1 : 0;
     scene.add(rig.root);
     avatarRigRef.current = rig;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [charKey, Boolean(buddyCharacter)]);
 
-  // Rebuild buddy character in Duo view
   const buddyKey = buddyCharacter
     ? JSON.stringify({
+        engineVersion,
         role: buddyCharacter.role,
         gender: buddyCharacter.gender,
         face: buddyCharacter.face_params,
@@ -270,54 +260,62 @@ export function HumanAvatarViewer({
     if (!scene) return;
     if (buddyRigRef.current) {
       scene.remove(buddyRigRef.current.root);
-      disposeStylizedRig(buddyRigRef.current);
+      if (isLegacy) disposeLegacyChibiRig(buddyRigRef.current as LegacyRig);
+      else disposeStylizedRig(buddyRigRef.current as StylizedRig);
       buddyRigRef.current = null;
     }
     if (!buddyCharacter) return;
-    const rig = buildStylizedCharacter(buddyCharacter);
+    const rig = isLegacy ? buildLegacyChibiCharacter(buddyCharacter) : buildStylizedCharacter(buddyCharacter);
     rig.expression = buddyCharacter.expression;
     rig.pose = buddyCharacter.pose;
-    rig.root.position.set(0.52, 0, 0);
+    rig.root.position.set(isLegacy ? 0.52 : 0.46, 0, 0);
     rig.root.rotation.y = -0.1;
     scene.add(rig.root);
     buddyRigRef.current = rig;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buddyKey]);
 
-  // Move camera smoothly on view preset clicks (frames full silhouette + face close-up cleanly!)
+  // Smooth camera presets adapted to stylized human (~2.28 tall) vs legacy chibi
   useEffect(() => {
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
     if (!cam || !ctrl) return;
+    const headY = isLegacy ? 1.56 : 1.96;
     if (isDuo) {
       if (view === "face") {
-        cam.position.set(0, 1.56, 3.65);
-        ctrl.target.set(0, 1.48, 0);
+        cam.position.set(0, headY + 0.04, isLegacy ? 3.55 : 2.35);
+        ctrl.target.set(0, headY - 0.04, 0);
+      } else if (view === "three_quarter") {
+        cam.position.set(2.35, 1.48, 4.15);
+        ctrl.target.set(0, 1.15, 0);
       } else if (view === "side") {
-        cam.position.set(4.1, 1.32, 1.1);
-        ctrl.target.set(0, 1.05, 0);
+        cam.position.set(4.5, 1.35, 0.35);
+        ctrl.target.set(0, 1.15, 0);
       } else if (view === "back") {
-        cam.position.set(0, 1.36, -4.65);
-        ctrl.target.set(0, 1.05, 0);
+        cam.position.set(0, 1.42, -5.0);
+        ctrl.target.set(0, 1.15, 0);
       } else {
-        cam.position.set(0, 1.28, 4.75);
-        ctrl.target.set(0, 1.02, 0);
+        cam.position.set(0, 1.38, 4.95);
+        ctrl.target.set(0, 1.15, 0);
       }
     } else if (view === "face") {
-      cam.position.set(0, 1.62, 2.38);
-      ctrl.target.set(0, 1.56, 0);
+      cam.position.set(0, headY + 0.02, isLegacy ? 2.32 : 1.56);
+      ctrl.target.set(0, headY - 0.04, 0);
+    } else if (view === "three_quarter") {
+      cam.position.set(2.05, 1.4, 4.15);
+      ctrl.target.set(0, 1.18, 0);
     } else if (view === "side") {
-      cam.position.set(3.5, 1.25, 0.25);
-      ctrl.target.set(0, 1.04, 0);
+      cam.position.set(4.15, 1.32, 0.15);
+      ctrl.target.set(0, 1.18, 0);
     } else if (view === "back") {
-      cam.position.set(0, 1.28, -3.9);
-      ctrl.target.set(0, 1.04, 0);
+      cam.position.set(0, 1.34, -4.65);
+      ctrl.target.set(0, 1.18, 0);
     } else {
-      cam.position.set(0, 1.25, 3.95);
-      ctrl.target.set(0, 1.02, 0);
+      cam.position.set(0, 1.36, 4.9);
+      ctrl.target.set(0, 1.18, 0);
     }
     ctrl.update();
-  }, [view, isDuo]);
+  }, [view, isDuo, isLegacy]);
 
   const handleExportGLB = async () => {
     const rig = avatarRigRef.current;
@@ -325,7 +323,7 @@ export function HumanAvatarViewer({
     setExporting(true);
     try {
       const safeName = (character.name || "buddyai-character").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-      await exportCharacterToGLB(rig, `${safeName}.glb`);
+      await exportCharacterToGLB(rig as StylizedRig, `${safeName}.glb`);
     } catch (e) {
       console.error("GLB export failed:", e);
     } finally {
@@ -344,26 +342,24 @@ export function HumanAvatarViewer({
 
   return (
     <div
-      className={`relative w-full ${heightClass} rounded-[2rem] overflow-hidden border border-pink-200/50 shadow-[0_24px_70px_-20px_rgba(168,85,247,0.45)]`}
+      className={`relative w-full ${heightClass} rounded-[2rem] overflow-hidden border border-pink-200/50 shadow-[0_24px_70px_-20px_rgba(168,85,247,0.4)]`}
     >
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
       {showControls && (
         <>
-          {/* Top-right Download .GLB button */}
           <button
             onClick={handleExportGLB}
             disabled={exporting}
             title="Download real 3D .GLB model"
-            className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/75 hover:bg-white text-violet-950 border border-violet-200/70 px-3 py-1.5 text-[11px] font-bold shadow-sm backdrop-blur-md transition disabled:opacity-60"
+            className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/80 hover:bg-white text-violet-950 border border-violet-200/70 px-3 py-1.5 text-[11px] font-bold shadow-sm backdrop-blur-md transition disabled:opacity-60"
           >
             <Download className="h-3.5 w-3.5 text-pink-500" />
             {exporting ? "Exporting..." : ".GLB"}
           </button>
 
-          {/* Bottom-left camera view switcher */}
-          <div className="absolute bottom-3.5 left-3.5 flex flex-wrap gap-1 rounded-full bg-white/75 border border-violet-200/70 p-1 backdrop-blur-md shadow-sm">
-            {(["front", "face", "side", "back", "full"] as CameraView[]).map((v) => (
+          <div className="absolute bottom-3.5 left-3.5 flex flex-wrap gap-1 rounded-full bg-white/80 border border-violet-200/70 p-1 backdrop-blur-md shadow-sm">
+            {(["front", "three_quarter", "face", "side", "back", "full"] as CameraView[]).map((v) => (
               <button
                 key={v}
                 onClick={() => setView(v)}
@@ -373,13 +369,12 @@ export function HumanAvatarViewer({
                     : "text-violet-900/75 hover:text-violet-950 hover:bg-white/60"
                 }`}
               >
-                {v}
+                {v === "three_quarter" ? "3/4" : v}
               </button>
             ))}
           </div>
 
-          {/* Bottom-right live expression emoji strip */}
-          <div className="hidden sm:flex absolute bottom-3.5 right-3.5 gap-1 rounded-full bg-white/75 border border-violet-200/70 p-1 backdrop-blur-md shadow-sm">
+          <div className="hidden sm:flex absolute bottom-3.5 right-3.5 gap-1 rounded-full bg-white/80 border border-violet-200/70 p-1 backdrop-blur-md shadow-sm">
             {quickExprs.map((ex) => {
               const active = (liveExpr || character.expression) === ex.id;
               return (

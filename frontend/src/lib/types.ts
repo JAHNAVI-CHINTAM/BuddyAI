@@ -136,6 +136,7 @@ export type PoseType =
   | "standing"
   | "relaxed"
   | "wave"
+  | "walking"
   | "sitting"
   | "dancing"
   | "confident"

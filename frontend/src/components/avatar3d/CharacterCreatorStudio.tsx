@@ -70,13 +70,14 @@ const EXPRESSIONS: { id: ExpressionType; label: string; emoji: string }[] = [
 
 const POSES: { id: PoseType; label: string }[] = [
   { id: "wave", label: "Waving" },
+  { id: "walking", label: "Walking" },
   { id: "standing", label: "Standing" },
   { id: "sitting", label: "Sitting" },
   { id: "dancing", label: "Dancing" },
   { id: "cheer", label: "Cheer" },
   { id: "confident", label: "Confident" },
   { id: "thinking", label: "Thinking" },
-  { id: "custom", label: "Cute Idle" },
+  { id: "custom", label: "Idle" },
 ];
 
 const QUICK_OUTFITS = [
@@ -237,6 +238,9 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted px-1">
           <span>Every option updates the 3D character live ✨</span>
           <div className="flex items-center gap-3">
+            <a href="/avatar-compare" className="font-semibold text-purple-300 hover:underline">
+              Compare v4 →
+            </a>
             <button
               onClick={() => saveAppearance(role, `${character.name} Look #${Math.floor(Math.random() * 900 + 100)}`)}
               className="font-semibold text-sky-300 hover:underline"
@@ -377,6 +381,27 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
               <Slider label="Cheek Roundness & Blush" value={tw.cheekPuff ?? 0.14} min={0} max={0.6} onChange={(v) => setTw({ cheekPuff: v })} />
               <Slider label="Nose Size" value={character.face_params.noseSize} min={0.1} max={0.85} onChange={(v) => setFace({ noseSize: v })} />
               <Slider label="Freckles" value={character.face_params.freckles} min={0} max={1.0} onChange={(v) => setFace({ freckles: v })} />
+              <div className="space-y-2">
+                <Label>Lipstick Shade</Label>
+                <div className="flex flex-wrap gap-2">
+                  {["#c86d78", "#e11d48", "#db2777", "#9f1239", "#d97757", "#b56576", "#9d4edd", "#f4a2a6"].map((hex) => (
+                    <Swatch
+                      key={hex}
+                      hex={hex}
+                      active={character.makeup_params.lipstickColor === hex}
+                      onClick={() => update({ makeup_params: { ...character.makeup_params, lipstickColor: hex } })}
+                    />
+                  ))}
+                </div>
+              </div>
+              <Slider label="Lip Fullness" value={character.face_params.lipFullness} min={0.1} max={1.0} onChange={(v) => setFace({ lipFullness: v })} />
+              <Slider
+                label="Lip Gloss"
+                value={character.makeup_params.lipGloss}
+                min={0}
+                max={1.0}
+                onChange={(v) => update({ makeup_params: { ...character.makeup_params, lipGloss: v } })}
+              />
               <Toggle label="Cute Beauty Mark" active={character.face_params.beautyMark} onClick={() => setFace({ beautyMark: !character.face_params.beautyMark })} />
             </div>
           )}
