@@ -134,23 +134,23 @@ export function LandingHero() {
             />
 
             {/* Floating Voice Waveform Indicator */}
-            <div className="pointer-events-none absolute top-4 left-4 flex items-center gap-3 rounded-full bg-white/78 border border-violet-200/80 px-4 py-2 backdrop-blur-xl shadow-sm">
-              <div className="flex items-end gap-[3px] h-4" aria-hidden="true">
+            <div className="pointer-events-none absolute top-3.5 left-3.5 flex items-center gap-2.5 rounded-full bg-white/75 border border-violet-200/80 px-3 py-1.5 backdrop-blur-xl shadow-sm">
+              <div className="flex items-end gap-[2px] h-3.5" aria-hidden="true">
                 {[0.4, 0.9, 0.55, 1, 0.72, 0.48, 0.85].map((h, i) => (
                   <span
                     key={i}
-                    className={`w-[3px] rounded-full bg-gradient-to-t from-pink-500 via-purple-500 to-sky-400 ${
+                    className={`w-[2.5px] rounded-full bg-gradient-to-t from-pink-500 via-purple-500 to-sky-400 ${
                       pulseTalk ? "voice-bar" : "opacity-75"
                     }`}
                     style={{
-                      height: `${Math.round((pulseTalk ? h : h * 0.55) * 14)}px`,
+                      height: `${Math.round((pulseTalk ? h : h * 0.55) * 12)}px`,
                       animationDelay: `${i * 0.08}s`,
                     }}
                   />
                 ))}
               </div>
-              <span className="text-[11px] font-bold text-violet-950">
-                {avatar.name} &amp; {buddy.name || "Nova"} • {pulseTalk ? "Speaking live" : "Waving & blinking"}
+              <span className="text-[10px] font-bold text-violet-950">
+                {avatar.name} &amp; {buddy.name || "Nova"} • {pulseTalk ? "Speaking" : "Live 3D"}
               </span>
             </div>
           </div>

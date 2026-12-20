@@ -99,64 +99,64 @@ export function HumanAvatarViewer({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure = 0.99;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    // Glossy studio IBL reflections so eyes, hair & vinyl skin gleam beautifully!
+    // Subtle studio IBL reflections (eyes & jewelry gleam without washing out skin/hair!)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
-    scene.environmentIntensity = 0.65;
+    scene.environmentIntensity = 0.28;
 
-    // Pastel Studio 3-Point + Pink/Blue Rim Lighting
-    const hemi = new THREE.HemisphereLight(0xfff5fb, 0xd8c8ff, 1.15);
+    // Calibrated Soft Pastel 3-Point Studio Lighting (radiant peach skin, zero blown glare!)
+    const hemi = new THREE.HemisphereLight(0xfff6fa, 0xd8c8f4, 0.92);
     scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xfff7f2, 1.55);
-    key.position.set(1.8, 3.6, 4.0);
+    const key = new THREE.DirectionalLight(0xfff5ec, 1.28);
+    key.position.set(1.6, 3.2, 4.2);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.near = 0.5;
     key.shadow.camera.far = 14;
-    key.shadow.bias = -0.0005;
-    key.shadow.radius = 4;
+    key.shadow.bias = -0.0004;
+    key.shadow.radius = 5;
     scene.add(key);
 
-    // Warm pink left rim light (matches reference left glow!)
-    const pinkRim = new THREE.PointLight(0xff7ec3, 3.8, 9);
-    pinkRim.position.set(-2.6, 1.9, 1.2);
+    // Gentle diffused pink left fill/rim light (placed behind characters so zero forehead glare!)
+    const pinkRim = new THREE.PointLight(0xff84c4, 1.55, 10);
+    pinkRim.position.set(-2.9, 1.8, -1.2);
     scene.add(pinkRim);
 
-    // Cool sky-blue right rim light (matches reference right glow!)
-    const blueRim = new THREE.PointLight(0x6ee7ff, 3.8, 9);
-    blueRim.position.set(2.6, 1.9, 1.2);
+    // Gentle diffused sky-blue right fill/rim light (placed behind characters!)
+    const blueRim = new THREE.PointLight(0x74e4ff, 1.55, 10);
+    blueRim.position.set(2.9, 1.8, -1.2);
     scene.add(blueRim);
 
-    // Soft glossy reflective pastel studio floor disc
+    // Soft satin pastel floor disc for gentle grounding shadow
     const floorGeo = new THREE.CircleGeometry(5.5, 48);
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0xf4edff,
-      roughness: 0.34,
-      metalness: 0.06,
+      color: 0xeae0fa,
+      roughness: 0.55,
+      metalness: 0.02,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.65,
     });
     const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    // Subtle glowing pink & cyan neon tube bars along back floor horizon
-    const neonBarGeo = new THREE.CapsuleGeometry(0.045, 2.1, 6, 16);
+    // Soft atmospheric pink & cyan horizon neon strips pushed further back
+    const neonBarGeo = new THREE.CapsuleGeometry(0.036, 2.2, 6, 16);
     neonBarGeo.rotateZ(Math.PI / 2);
-    const pinkBarMat = new THREE.MeshBasicMaterial({ color: 0xff80c8 });
-    const cyanBarMat = new THREE.MeshBasicMaterial({ color: 0x70eaff });
+    const pinkBarMat = new THREE.MeshBasicMaterial({ color: 0xff92cf, transparent: true, opacity: 0.55 });
+    const cyanBarMat = new THREE.MeshBasicMaterial({ color: 0x86eaff, transparent: true, opacity: 0.55 });
     const pinkBar = new THREE.Mesh(neonBarGeo, pinkBarMat);
-    pinkBar.position.set(-1.55, 0.06, -1.8);
+    pinkBar.position.set(-1.65, 0.05, -2.5);
     scene.add(pinkBar);
     const cyanBar = new THREE.Mesh(neonBarGeo, cyanBarMat);
-    cyanBar.position.set(1.55, 0.06, -1.8);
+    cyanBar.position.set(1.65, 0.05, -2.5);
     scene.add(cyanBar);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -244,8 +244,8 @@ export function HumanAvatarViewer({
     const rig = buildStylizedCharacter(character);
     rig.expression = liveExpr || character.expression;
     rig.pose = character.pose;
-    rig.root.position.set(buddyCharacter ? -0.58 : 0, 0, 0);
-    rig.root.rotation.y = buddyCharacter ? 0.14 : 0;
+    rig.root.position.set(buddyCharacter ? -0.52 : 0, 0, 0);
+    rig.root.rotation.y = buddyCharacter ? 0.1 : 0;
     scene.add(rig.root);
     avatarRigRef.current = rig;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -277,44 +277,44 @@ export function HumanAvatarViewer({
     const rig = buildStylizedCharacter(buddyCharacter);
     rig.expression = buddyCharacter.expression;
     rig.pose = buddyCharacter.pose;
-    rig.root.position.set(0.58, 0, 0);
-    rig.root.rotation.y = -0.14;
+    rig.root.position.set(0.52, 0, 0);
+    rig.root.rotation.y = -0.1;
     scene.add(rig.root);
     buddyRigRef.current = rig;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buddyKey]);
 
-  // Move camera smoothly on view preset clicks
+  // Move camera smoothly on view preset clicks (frames full silhouette + face close-up cleanly!)
   useEffect(() => {
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
     if (!cam || !ctrl) return;
     if (isDuo) {
       if (view === "face") {
-        cam.position.set(0, 1.65, 2.95);
-        ctrl.target.set(0, 1.54, 0);
+        cam.position.set(0, 1.56, 3.65);
+        ctrl.target.set(0, 1.48, 0);
       } else if (view === "side") {
-        cam.position.set(3.8, 1.4, 1.4);
-        ctrl.target.set(0, 1.08, 0);
+        cam.position.set(4.1, 1.32, 1.1);
+        ctrl.target.set(0, 1.05, 0);
       } else if (view === "back") {
-        cam.position.set(0, 1.42, -4.3);
-        ctrl.target.set(0, 1.08, 0);
+        cam.position.set(0, 1.36, -4.65);
+        ctrl.target.set(0, 1.05, 0);
       } else {
-        cam.position.set(0, 1.38, 4.45);
-        ctrl.target.set(0, 1.06, 0);
+        cam.position.set(0, 1.28, 4.75);
+        ctrl.target.set(0, 1.02, 0);
       }
     } else if (view === "face") {
-      cam.position.set(0, 1.66, 2.08);
-      ctrl.target.set(0, 1.62, 0);
+      cam.position.set(0, 1.62, 2.38);
+      ctrl.target.set(0, 1.56, 0);
     } else if (view === "side") {
-      cam.position.set(3.2, 1.3, 0.2);
-      ctrl.target.set(0, 1.08, 0);
+      cam.position.set(3.5, 1.25, 0.25);
+      ctrl.target.set(0, 1.04, 0);
     } else if (view === "back") {
-      cam.position.set(0, 1.35, -3.5);
-      ctrl.target.set(0, 1.08, 0);
+      cam.position.set(0, 1.28, -3.9);
+      ctrl.target.set(0, 1.04, 0);
     } else {
-      cam.position.set(0, 1.32, 3.55);
-      ctrl.target.set(0, 1.05, 0);
+      cam.position.set(0, 1.25, 3.95);
+      ctrl.target.set(0, 1.02, 0);
     }
     ctrl.update();
   }, [view, isDuo]);
