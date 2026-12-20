@@ -9,7 +9,9 @@ import { useApp } from "@/lib/app-context";
 export default function SettingsPage() {
   const {
     user,
-    buddy,
+    botName,
+    botGender,
+    setBotGender,
     theme,
     setTheme,
     updateNames,
@@ -26,7 +28,7 @@ export default function SettingsPage() {
 
   const [preferredName, setPreferredName] = useState(user?.preferred_name || "Friend");
   const [nickname, setNickname] = useState(user?.nickname || "");
-  const [companionName, setCompanionName] = useState(user?.companion_name || buddy.name || "Nova");
+  const [companionName, setCompanionName] = useState(user?.companion_name || botName || "Nova");
   const [memKey, setMemKey] = useState("");
   const [memValue, setMemValue] = useState("");
   const [memCategory, setMemCategory] = useState("preference");
@@ -92,14 +94,24 @@ export default function SettingsPage() {
               <input value={companionName} onChange={(e) => setCompanionName(e.target.value)} className="w-full rounded-2xl border border-white/15 bg-black/5 dark:bg-white/5 px-4 py-2.5 text-sm outline-none focus:border-pink-500" />
             </label>
           </div>
-          <div className="flex items-center justify-between pt-1">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-muted">Theme:</span>
-              {(["dark", "light"] as const).map((t) => (
-                <button key={t} type="button" onClick={() => setTheme(t)} className={`rounded-full px-3 py-1 font-semibold capitalize ${theme === t ? "bg-violet-600 text-white" : "bg-black/5 dark:bg-white/5 text-muted"}`}>
-                  {t}
-                </button>
-              ))}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-4 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="text-muted">Bot:</span>
+                {(["female", "male"] as const).map((g) => (
+                  <button key={g} type="button" onClick={() => setBotGender(g)} className={`rounded-full px-3 py-1 font-semibold capitalize ${botGender === g ? (g === "female" ? "bg-pink-500 text-white" : "bg-cyan-500 text-white") : "bg-black/5 dark:bg-white/5 text-muted"}`}>
+                    {g}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-muted">Theme:</span>
+                {(["dark", "light"] as const).map((t) => (
+                  <button key={t} type="button" onClick={() => setTheme(t)} className={`rounded-full px-3 py-1 font-semibold capitalize ${theme === t ? "bg-violet-600 text-white" : "bg-black/5 dark:bg-white/5 text-muted"}`}>
+                    {t}
+                  </button>
+                ))}
+              </div>
             </div>
             <button type="submit" className="btn-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold">
               <Save className="h-3.5 w-3.5" /> Save Changes

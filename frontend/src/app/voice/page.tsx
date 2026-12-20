@@ -15,11 +15,9 @@ import {
   Volume2,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { HumanAvatarViewer } from "@/components/avatar3d/HumanAvatarViewer";
+import { CompanionBot, type BotMoodState } from "@/components/companion/CompanionBot";
 import { apiRequest } from "@/lib/api";
 import { useApp } from "@/lib/app-context";
-
-type VoiceState = "ready" | "connecting" | "listening" | "thinking" | "speaking" | "muted" | "reconnecting" | "error";
 
 const LANGUAGES = [
   { code: "auto", label: "Auto-detect" },
@@ -62,10 +60,10 @@ interface SpeechRecognitionInstance {
 }
 
 export default function VoiceCompanionPage() {
-  const { user, buddy, updateBuddy, backendOnline, showToast } = useApp();
+  const { user, botName, botGender, setBotGender, backendOnline, showToast } = useApp();
   const userName = user?.nickname || user?.preferred_name || "Friend";
 
-  const [state, setState] = useState<VoiceState>("ready");
+  const [state, setState] = useState<BotMoodState>("ready");
   const [muted, setMuted] = useState(false);
   const [inCall, setInCall] = useState(false);
   const [providerMode, setProviderMode] = useState<"openai_realtime" | "browser_fallback">("browser_fallback");
@@ -88,7 +86,6 @@ export default function VoiceCompanionPage() {
   inCallRef.current = inCall;
   mutedRef.current = muted;
 
-  // Call duration timer
   useEffect(() => {
     if (!inCall) {
       setDuration(0);
@@ -125,7 +122,7 @@ export default function VoiceCompanionPage() {
       };
       tick();
     } catch {
-      // ignore if audio context unavailable
+      // ignore
     }
   }, []);
 
@@ -137,11 +134,7 @@ export default function VoiceCompanionPage() {
     setErrorMsg(null);
     stopAudioMeter();
     if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {
-        // ignore
-      }
+      try { recognitionRef.current.stop(); } catch { /* ignore */ }
       recognitionRef.current = null;
     }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -157,13 +150,8 @@ export default function VoiceCompanionPage() {
     }
   }, [stopAudioMeter]);
 
-  useEffect(() => {
-    return () => {
-      endCall();
-    };
-  }, [endCall]);
+  useEffect(() => () => endCall(), [endCall]);
 
-  // Interrupt / Barge-in
   const interruptSpeech = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
@@ -184,13 +172,13 @@ export default function VoiceCompanionPage() {
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = SPEECH_LANG_MAP[langCode] || "en-US";
       utter.rate = 1.02;
-      utter.pitch = 1.04;
+      utter.pitch = botGender === "male" ? 0.88 : 1.08;
       setState("speaking");
       utter.onend = () => onDone();
       utter.onerror = () => onDone();
       window.speechSynthesis.speak(utter);
     },
-    []
+    [botGender]
   );
 
   const handleSpokenUtterance = useCallback(
@@ -198,10 +186,9 @@ export default function VoiceCompanionPage() {
       if (!transcript.trim() || !inCallRef.current) return;
       setState("thinking");
 
-      let replyText = `Hey ${userName}! I'm ${buddy.name}, your AI best friend. I heard you loud and clear — tell me more!`;
+      let replyText = `Hey ${userName}! I'm ${botName}, your AI best friend. Tell me more!`;
       let langCode = languageOverride === "auto" ? "en" : languageOverride;
       let langLabel = "English";
-      let expression: typeof buddy.expression = "smile";
       let mood: string | null = null;
 
       if (backendOnline) {
@@ -210,7 +197,6 @@ export default function VoiceCompanionPage() {
             reply_text: string;
             detected_language: string;
             language_label: string;
-            expression: typeof buddy.expression;
             suggested_mood: string | null;
           }>("/api/voice/turn", {
             method: "POST",
@@ -223,32 +209,28 @@ export default function VoiceCompanionPage() {
           replyText = res.reply_text;
           langCode = res.detected_language;
           langLabel = res.language_label;
-          expression = res.expression || "smile";
           mood = res.suggested_mood;
         } catch {
-          // graceful local reply fallback
+          // fallback
         }
       } else {
         const low = transcript.toLowerCase();
         if (low.includes("sad") || low.includes("low")) {
           mood = "sad";
-          expression = "caring";
           replyText = `I'm right here with you, ${userName}. Want to talk it out or open a soothing playlist together?`;
         } else if (low.includes("music") || low.includes("song")) {
           mood = "peaceful";
-          expression = "excited";
-          replyText = `Ooh yes, ${userName}! Tap the Music Lounge button right below whenever you're ready to catch a vibe.`;
+          replyText = `Ooh yes, ${userName}! Tap the Music button below whenever you're ready to catch a vibe.`;
         } else if (low.includes("game") || low.includes("play")) {
-          expression = "playful";
-          replyText = `Challenge accepted, ${userName}! I'm warmed up for Connect Four or Tic-Tac-Toe whenever you are.`;
+          replyText = `Challenge accepted, ${userName}! I'm ready for Connect Four or Tic-Tac-Toe whenever you are.`;
         } else if (low.includes("ela unnav") || low.includes("mama")) {
           langCode = "te-en";
           langLabel = "Telugu + English";
-          replyText = `Super ra ${userName}! Nenu ${buddy.name}, mee AI best friend. Cheppu, ee roju em plan?`;
+          replyText = `Super ra ${userName}! Nenu ${botName}, mee AI best friend. Cheppu, ee roju em plan?`;
         } else if (low.includes("kaise ho") || low.includes("yaar")) {
           langCode = "hi-en";
           langLabel = "Hindi + English";
-          replyText = `Ekdum mast ${userName}! Main hoon ${buddy.name}, tumhara AI best friend. Batao aaj kya vibe hai?`;
+          replyText = `Ekdum mast ${userName}! Main hoon ${botName}, tumhara AI best friend. Batao aaj kya vibe hai?`;
         }
       }
 
@@ -259,15 +241,12 @@ export default function VoiceCompanionPage() {
       ];
       setDetectedLanguage(langLabel);
       setSuggestedMood(mood);
-      updateBuddy({ expression });
 
       speakResponse(replyText, langCode, () => {
-        if (inCallRef.current) {
-          setState(mutedRef.current ? "muted" : "listening");
-        }
+        if (inCallRef.current) setState(mutedRef.current ? "muted" : "listening");
       });
     },
-    [backendOnline, buddy.name, languageOverride, speakResponse, updateBuddy, userName]
+    [backendOnline, botName, languageOverride, speakResponse, userName]
   );
 
   const startBrowserVoiceFallback = useCallback(
@@ -295,13 +274,9 @@ export default function VoiceCompanionPage() {
         if (mutedRef.current) return;
         let finalText = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) {
-            finalText += event.results[i][0].transcript;
-          }
+          if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
         }
-        if (finalText.trim()) {
-          handleSpokenUtterance(finalText.trim());
-        }
+        if (finalText.trim()) handleSpokenUtterance(finalText.trim());
       };
 
       rec.onerror = (ev) => {
@@ -316,12 +291,7 @@ export default function VoiceCompanionPage() {
           setState("reconnecting");
           setTimeout(() => {
             if (inCallRef.current) {
-              try {
-                rec.start();
-                setState("listening");
-              } catch {
-                // ignore rapid restart errors
-              }
+              try { rec.start(); setState("listening"); } catch { /* ignore */ }
             }
           }, 300);
         }
@@ -331,16 +301,15 @@ export default function VoiceCompanionPage() {
       rec.start();
       setState("listening");
 
-      // Warm spoken greeting so the call feels immediately alive!
       speakResponse(
-        `Hey ${userName}! It's ${buddy.name}, your AI best friend. I'm listening — what's on your mind?`,
+        `Hey ${userName}! It's ${botName}, your AI best friend. I'm listening — what's on your mind?`,
         languageOverride === "auto" ? "en" : languageOverride,
         () => {
           if (inCallRef.current) setState(mutedRef.current ? "muted" : "listening");
         }
       );
     },
-    [buddy.name, handleSpokenUtterance, languageOverride, speakResponse, startAudioMeter, userName]
+    [botName, handleSpokenUtterance, languageOverride, speakResponse, startAudioMeter, userName]
   );
 
   const startCall = async () => {
@@ -363,7 +332,6 @@ export default function VoiceCompanionPage() {
       return;
     }
 
-    // Attempt OpenAI Realtime API WebRTC session if backend key is configured
     if (backendOnline) {
       try {
         const session = await apiRequest<{
@@ -376,22 +344,16 @@ export default function VoiceCompanionPage() {
           setProviderMode("openai_realtime");
           const pc = new RTCPeerConnection();
           pcRef.current = pc;
-
           const audioEl = audioElRef.current || new Audio();
           audioEl.autoplay = true;
-          pc.ontrack = (e) => {
-            audioEl.srcObject = e.streams[0];
-            setState("speaking");
-          };
+          pc.ontrack = (e) => { audioEl.srcObject = e.streams[0]; setState("speaking"); };
           pc.onconnectionstatechange = () => {
             if (pc.connectionState === "disconnected") setState("reconnecting");
             if (pc.connectionState === "connected") setState("listening");
           };
-
           pc.addTrack(stream.getTracks()[0]);
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
-
           const sdpResp = await fetch(session.sdp_url, {
             method: "POST",
             body: offer.sdp,
@@ -401,8 +363,7 @@ export default function VoiceCompanionPage() {
             },
           });
           if (sdpResp.ok) {
-            const answer: RTCSessionDescriptionInit = { type: "answer", sdp: await sdpResp.text() };
-            await pc.setRemoteDescription(answer);
+            await pc.setRemoteDescription({ type: "answer", sdp: await sdpResp.text() });
             startAudioMeter(stream);
             setState("listening");
             return;
@@ -411,7 +372,7 @@ export default function VoiceCompanionPage() {
           pcRef.current = null;
         }
       } catch {
-        // seamlessly drop into browser speech fallback
+        // fallback
       }
     }
 
@@ -422,15 +383,11 @@ export default function VoiceCompanionPage() {
     const next = !muted;
     setMuted(next);
     mutedRef.current = next;
-    if (streamRef.current) {
-      streamRef.current.getAudioTracks().forEach((t) => {
-        t.enabled = !next;
-      });
-    }
+    streamRef.current?.getAudioTracks().forEach((t) => { t.enabled = !next; });
     if (inCall) setState(next ? "muted" : "listening");
   };
 
-  const handleLanguageChange = async (code: string) => {
+  const handleLanguageChange = (code: string) => {
     setLanguageOverride(code);
     const label = LANGUAGES.find((l) => l.code === code)?.label || "Auto-detect";
     setDetectedLanguage(code === "auto" ? "Auto-detect" : label);
@@ -443,7 +400,7 @@ export default function VoiceCompanionPage() {
         body: JSON.stringify({ language_code: code }),
       }).catch(() => {});
     }
-    showToast(`Language preference updated to ${label}`);
+    showToast(`Language set to ${label}`);
   };
 
   const formatTimer = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -452,8 +409,8 @@ export default function VoiceCompanionPage() {
     ready: { label: "Ready to talk", dot: "bg-slate-400" },
     connecting: { label: "Connecting voice...", dot: "bg-amber-400 animate-pulse" },
     listening: { label: "Listening to you", dot: "bg-emerald-400 animate-pulse" },
-    thinking: { label: `${buddy.name} is thinking...`, dot: "bg-violet-400 animate-pulse" },
-    speaking: { label: `${buddy.name} is speaking`, dot: "bg-pink-400 animate-pulse" },
+    thinking: { label: `${botName} is thinking...`, dot: "bg-violet-400 animate-pulse" },
+    speaking: { label: `${botName} is speaking`, dot: "bg-pink-400 animate-pulse" },
     muted: { label: "Microphone muted", dot: "bg-amber-500" },
     reconnecting: { label: "Reconnecting...", dot: "bg-amber-400 animate-spin" },
     error: { label: "Check microphone", dot: "bg-rose-500" },
@@ -462,13 +419,11 @@ export default function VoiceCompanionPage() {
   return (
     <AppShell>
       <audio ref={audioElRef} className="hidden" />
-      <div className="mx-auto max-w-5xl space-y-5">
-        {/* Top Transparency & Language Bar */}
+      <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-semibold text-violet-300">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              {buddy.name} • AI Companion (Voice Only)
+              <ShieldCheck className="h-3.5 w-3.5" /> Voice-Only AI Bot
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full glass-panel px-3 py-1 text-xs font-medium">
               <span className={`h-2 w-2 rounded-full ${stateBadge.dot}`} />
@@ -482,149 +437,112 @@ export default function VoiceCompanionPage() {
             <select
               value={languageOverride}
               onChange={(e) => handleLanguageChange(e.target.value)}
-              aria-label="Language detection correction"
+              aria-label="Language"
               className="rounded-full border border-white/15 bg-surface-elevated px-3 py-1.5 text-xs font-semibold outline-none"
             >
               {LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
-                </option>
+                <option key={l.code} value={l.code}>{l.label}</option>
               ))}
             </select>
           </div>
         </div>
 
-        {/* Central Voice Stage (NO chat bubbles, NO text input, NO message list!) */}
-        <div className="relative">
-          <HumanAvatarViewer
-            character={buddy}
-            cameraView="face"
-            isSpeaking={state === "speaking"}
-            heightClass="h-[420px] sm:h-[500px]"
+        {/* Central Fixed Bot Stage (No chat bubbles, no text input!) */}
+        <div className="glass-panel rounded-[2.5rem] py-10 px-6 flex flex-col items-center gap-5">
+          <CompanionBot
+            name={botName}
+            gender={botGender}
+            state={state}
+            micLevel={micLevel}
+            onGenderChange={setBotGender}
+            showSwitcher={!inCall}
+            size="lg"
           />
 
-          {/* Audio-Reactive Aura Visualizer Overlay */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-5 flex flex-col items-center gap-2">
-            <div className="flex items-end gap-1 h-10 px-5 py-2 rounded-full glass-panel">
-              {Array.from({ length: 15 }).map((_, i) => {
-                const wave =
-                  state === "speaking"
-                    ? 0.45 + Math.abs(Math.sin(i * 0.7)) * 0.55
-                    : state === "listening"
-                    ? Math.max(0.18, micLevel * (0.6 + ((i % 4) * 0.16)))
-                    : state === "thinking"
-                    ? 0.35
-                    : 0.14;
-                return (
-                  <span
-                    key={i}
-                    className={`w-1 rounded-full transition-all duration-100 ${
-                      state === "speaking"
-                        ? "bg-gradient-to-t from-pink-500 to-amber-300 voice-bar"
-                        : state === "listening"
-                        ? "bg-gradient-to-t from-emerald-400 to-cyan-300"
-                        : state === "thinking"
-                        ? "bg-violet-400 voice-bar"
-                        : "bg-white/30"
-                    }`}
-                    style={{
-                      height: `${Math.round(wave * 28)}px`,
-                      animationDelay: `${i * 0.06}s`,
-                    }}
-                  />
-                );
-              })}
-            </div>
-            <span className="rounded-full bg-black/45 px-3 py-1 text-[11px] font-medium text-white/85 backdrop-blur-md">
-              Language: {detectedLanguage} • {providerMode === "openai_realtime" ? "OpenAI Realtime WebRTC" : "Local Voice Engine"}
-            </span>
+          <div className="flex items-end gap-1 h-8 px-4 py-1.5 rounded-full bg-black/20">
+            {Array.from({ length: 15 }).map((_, i) => {
+              const wave =
+                state === "speaking"
+                  ? 0.45 + Math.abs(Math.sin(i * 0.7)) * 0.55
+                  : state === "listening"
+                  ? Math.max(0.18, micLevel * (0.6 + (i % 4) * 0.16))
+                  : state === "thinking"
+                  ? 0.35
+                  : 0.14;
+              return (
+                <span
+                  key={i}
+                  className={`w-1 rounded-full transition-all duration-100 ${
+                    state === "speaking"
+                      ? "bg-gradient-to-t from-pink-500 to-amber-300 voice-bar"
+                      : state === "listening"
+                      ? "bg-gradient-to-t from-emerald-400 to-cyan-300"
+                      : state === "thinking"
+                      ? "bg-violet-400 voice-bar"
+                      : "bg-white/30"
+                  }`}
+                  style={{ height: `${Math.round(wave * 22)}px`, animationDelay: `${i * 0.06}s` }}
+                />
+              );
+            })}
           </div>
+
+          <span className="text-[11px] text-muted">
+            Language: {detectedLanguage} • {providerMode === "openai_realtime" ? "OpenAI Realtime WebRTC" : "Local Voice Engine"}
+          </span>
         </div>
 
-        {/* Error banner if mic denied */}
         {errorMsg && (
           <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-300 text-center">
             {errorMsg}
           </div>
         )}
 
-        {/* Call Control Dock */}
         <div className="flex flex-wrap items-center justify-center gap-3">
           {!inCall ? (
-            <button
-              onClick={startCall}
-              className="btn-primary inline-flex items-center gap-3 rounded-full px-10 py-4 text-base font-bold shadow-aura"
-            >
+            <button onClick={startCall} className="btn-primary inline-flex items-center gap-3 rounded-full px-10 py-4 text-base font-bold shadow-aura">
               <Mic className="h-5 w-5" /> Start Voice Conversation
             </button>
           ) : (
             <>
               <button
                 onClick={toggleMute}
-                aria-label={muted ? "Unmute microphone" : "Mute microphone"}
+                aria-label={muted ? "Unmute" : "Mute"}
                 className={`flex h-14 w-14 items-center justify-center rounded-full border transition ${
-                  muted
-                    ? "border-amber-400 bg-amber-500/20 text-amber-300"
-                    : "glass-panel hover:bg-white/10"
+                  muted ? "border-amber-400 bg-amber-500/20 text-amber-300" : "glass-panel hover:bg-white/10"
                 }`}
               >
                 {muted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6 text-emerald-400" />}
               </button>
-
-              <button
-                onClick={interruptSpeech}
-                title="Interrupt AI response (barge-in)"
-                className="glass-panel inline-flex items-center gap-2 rounded-full px-5 py-3.5 text-sm font-semibold hover:bg-white/10 transition"
-              >
+              <button onClick={interruptSpeech} className="glass-panel inline-flex items-center gap-2 rounded-full px-5 py-3.5 text-sm font-semibold hover:bg-white/10 transition">
                 <Hand className="h-4 w-4 text-violet-400" /> Interrupt
               </button>
-
-              <button
-                onClick={endCall}
-                className="inline-flex items-center gap-2 rounded-full bg-rose-600 hover:bg-rose-500 px-7 py-3.5 text-sm font-bold text-white shadow-lg transition"
-              >
+              <button onClick={endCall} className="inline-flex items-center gap-2 rounded-full bg-rose-600 hover:bg-rose-500 px-7 py-3.5 text-sm font-bold text-white shadow-lg transition">
                 <PhoneOff className="h-5 w-5" /> End Call
               </button>
-
-              <button
-                onClick={() => {
-                  endCall();
-                  setTimeout(() => startCall(), 200);
-                }}
-                title="Reconnect voice stream"
-                className="flex h-12 w-12 items-center justify-center rounded-full glass-panel hover:bg-white/10 transition"
-              >
+              <button onClick={() => { endCall(); setTimeout(() => startCall(), 200); }} className="flex h-12 w-12 items-center justify-center rounded-full glass-panel hover:bg-white/10 transition" title="Reconnect">
                 <RefreshCw className="h-4 w-4 text-muted" />
               </button>
             </>
           )}
         </div>
 
-        {/* Contextual Music Suggestion Trigger (only when user explicitly mentions a mood) */}
         {suggestedMood && (
           <div className="mx-auto max-w-md glass-panel rounded-2xl p-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-xs">
               <Music2 className="h-4 w-4 text-pink-400" />
-              <span>
-                Mood match ready: <strong className="capitalize">{suggestedMood}</strong>
-              </span>
+              <span>Mood match ready: <strong className="capitalize">{suggestedMood}</strong></span>
             </div>
-            <Link
-              href={`/music?mood=${suggestedMood}`}
-              className="rounded-full bg-pink-500/20 px-3 py-1 text-xs font-semibold text-pink-300 hover:bg-pink-500/30"
-            >
+            <Link href={`/music?mood=${suggestedMood}`} className="rounded-full bg-pink-500/20 px-3 py-1 text-xs font-semibold text-pink-300">
               Open Music
             </Link>
           </div>
         )}
 
-        {/* Privacy & Voice Info Footer */}
         <div className="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
           <div className="flex items-center gap-2">
             <Volume2 className="h-4 w-4 text-pink-400" />
-            <span>
-              Speak naturally in English, Telugu, Hindi, Tamil, Kannada, Malayalam, Korean, Spanish, or mix them freely.
-            </span>
+            <span>Speak English, Telugu, Hindi, Tamil, Kannada, Malayalam, Korean, Spanish, or mix them freely.</span>
           </div>
           <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
             <Sparkles className="h-3.5 w-3.5" /> Raw audio is never stored

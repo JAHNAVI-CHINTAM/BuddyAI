@@ -115,7 +115,7 @@ export default function AuthPage() {
             disabled={loading}
             className="btn-primary w-full inline-flex items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold disabled:opacity-60"
           >
-            {loading ? "Preparing your world..." : mode === "register" ? "Create Account & Customize" : "Enter BuddyAI"}
+            {loading ? "Preparing your world..." : mode === "register" ? "Create Account & Continue" : "Enter BuddyAI"}
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>

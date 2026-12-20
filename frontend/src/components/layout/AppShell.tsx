@@ -22,7 +22,6 @@ import { useApp } from "@/lib/app-context";
 const NAV_ITEMS = [
   { href: "/home", label: "World", icon: Home },
   { href: "/voice", label: "Voice", icon: Mic },
-  { href: "/studio", label: "Studio", icon: Sparkles },
   { href: "/games", label: "Games", icon: Gamepad2 },
   { href: "/music", label: "Music", icon: Music2 },
   { href: "/settings", label: "Settings", icon: Settings },
@@ -36,7 +35,7 @@ export function AppShell({
   fullBleed?: boolean;
 }) {
   const pathname = usePathname();
-  const { theme, toggleTheme, user, buddy, music, togglePlayPause, nextTrack, backendOnline } = useApp();
+  const { theme, toggleTheme, user, botName, botGender, music, togglePlayPause, nextTrack, backendOnline } = useApp();
 
   return (
     <div className="min-h-screen aura-bg text-foreground flex flex-col">
@@ -90,7 +89,7 @@ export function AppShell({
 
             <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-medium text-violet-600 dark:text-violet-300">
               <UserCheck className="h-3 w-3" />
-              {buddy.name} (AI)
+              {botName} ({botGender === "female" ? "F" : "M"} Bot)
             </span>
 
             <button

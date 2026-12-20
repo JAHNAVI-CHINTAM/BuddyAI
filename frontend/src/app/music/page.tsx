@@ -12,7 +12,7 @@ function MusicDiscoveryInner() {
   const params = useSearchParams();
   const initialMood = params.get("mood") || "all";
 
-  const { music, playTrack, togglePlayPause, toggleFavouriteTrack, createPlaylist, buddy } = useApp();
+  const { music, playTrack, togglePlayPause, toggleFavouriteTrack, createPlaylist, botName } = useApp();
   const [mood, setMood] = useState(initialMood);
   const [language, setLanguage] = useState("all");
   const [genre, setGenre] = useState("all");
@@ -40,7 +40,7 @@ function MusicDiscoveryInner() {
               Soundtracks for how you <span className="text-gradient">actually feel</span>.
             </h1>
             <p className="mt-1 text-xs text-muted max-w-xl">
-              {buddy.name} never assumes your mood from voice pitch — pick a mood below or tell your buddy naturally.
+              {botName} never assumes your mood from voice pitch — pick a mood below or tell your buddy naturally.
               In-app ambient soundscapes play live via Web Audio; commercial tracks open in Spotify or YouTube Music.
             </p>
           </div>

@@ -28,7 +28,7 @@ const GAME_CATALOG = [
 
 export default function GamesLobbyPage() {
   const router = useRouter();
-  const { backendOnline, buddy, showToast } = useApp();
+  const { backendOnline, botName, showToast } = useApp();
   const [category, setCategory] = useState("All");
   const [mode, setMode] = useState<"ai" | "local" | "online">("ai");
   const [roomInput, setRoomInput] = useState("");
@@ -69,7 +69,7 @@ export default function GamesLobbyPage() {
               <Gamepad2 className="h-3.5 w-3.5" /> Playable Multiplayer World
             </span>
             <h1 className="mt-2 font-display text-4xl font-bold tracking-tight">
-              Game Lounge with <span className="text-gradient">{buddy.name}</span> &amp; Friends
+              Game Lounge with <span className="text-gradient">{botName}</span> &amp; Friends
             </h1>
           </div>
 
@@ -106,7 +106,7 @@ export default function GamesLobbyPage() {
           </div>
 
           <div className="flex rounded-full glass-panel p-1 text-xs font-semibold">
-            {([["ai", `Vs ${buddy.name}`], ["local", "Local 2P"], ["online", "Online Room"]] as const).map(([m, label]) => (
+            {([["ai", `Vs ${botName}`], ["local", "Local 2P"], ["online", "Online Room"]] as const).map(([m, label]) => (
               <button
                 key={m}
                 onClick={() => setMode(m)}

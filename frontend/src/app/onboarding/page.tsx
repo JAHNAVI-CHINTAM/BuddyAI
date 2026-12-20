@@ -38,12 +38,13 @@ const PERSONALITIES = [
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user, buddy, completeOnboarding } = useApp();
+  const { user, botName, botGender, completeOnboarding } = useApp();
 
   const [step, setStep] = useState(0);
   const [preferredName, setPreferredName] = useState(user?.preferred_name || "");
   const [nickname, setNickname] = useState(user?.nickname || "");
-  const [companionName, setCompanionName] = useState(user?.companion_name || buddy.name || "Nova");
+  const [companionName, setCompanionName] = useState(user?.companion_name || botName || "Nova");
+  const [selectedGender, setSelectedGender] = useState<"female" | "male">(botGender);
   const [language, setLanguage] = useState("en");
   const [voiceId, setVoiceId] = useState("coral");
   const [personality, setPersonality] = useState("best_friend");
@@ -59,6 +60,7 @@ export default function OnboardingPage() {
       preferred_name: preferredName.trim() || "Friend",
       nickname: nickname.trim() || undefined,
       companion_name: companionName.trim() || "Nova",
+      bot_gender: selectedGender,
       primary_language: language,
       voice_id: voiceId,
       personality_preset: personality,
@@ -136,6 +138,29 @@ export default function OnboardingPage() {
                   {n}
                 </button>
               ))}
+            </div>
+            <div>
+              <span className="block text-xs font-semibold text-muted mb-2">Choose Bot Type</span>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedGender("female")}
+                  className={`rounded-2xl border py-3 text-sm font-semibold transition ${
+                    selectedGender === "female" ? "border-pink-500 bg-pink-500/15 text-pink-300" : "border-white/10 bg-black/5 dark:bg-white/5 text-muted"
+                  }`}
+                >
+                  Female Bot
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedGender("male")}
+                  className={`rounded-2xl border py-3 text-sm font-semibold transition ${
+                    selectedGender === "male" ? "border-cyan-400 bg-cyan-500/15 text-cyan-300" : "border-white/10 bg-black/5 dark:bg-white/5 text-muted"
+                  }`}
+                >
+                  Male Bot
+                </button>
+              </div>
             </div>
           </div>
         )}

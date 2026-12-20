@@ -27,7 +27,7 @@ function GameArenaInner({ gameId }: { gameId: string }) {
   const search = useSearchParams();
   const mode = (search.get("mode") as "ai" | "local" | "online") || "ai";
   const room = search.get("room");
-  const { buddy, backendOnline, showToast } = useApp();
+  const { botName, backendOnline, showToast } = useApp();
 
   const onFinish = (result: "win" | "loss" | "draw", score: number) => {
     showToast(result === "win" ? `GG! You earned ${score} pts!` : `Round ended (${result}).`);
@@ -39,7 +39,7 @@ function GameArenaInner({ gameId }: { gameId: string }) {
           mode,
           result,
           score,
-          opponent_name: mode === "ai" ? buddy.name : "Friend",
+          opponent_name: mode === "ai" ? botName : "Friend",
           room_code: room || undefined,
         }),
       }).catch(() => {});
@@ -49,35 +49,35 @@ function GameArenaInner({ gameId }: { gameId: string }) {
   const renderGame = () => {
     switch (gameId) {
       case "tic-tac-toe":
-        return <TicTacToeGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <TicTacToeGame mode={mode} buddyName={botName} onFinish={onFinish} />;
       case "connect-four":
-        return <ConnectFourGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <ConnectFourGame mode={mode} buddyName={botName} onFinish={onFinish} />;
       case "memory-match":
-        return <MemoryMatchGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <MemoryMatchGame mode={mode} buddyName={botName} onFinish={onFinish} />;
       case "colorcard":
-        return <ColorCardGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <ColorCardGame mode={mode} buddyName={botName} onFinish={onFinish} />;
       case "word-chain":
-        return <WordChainGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <WordChainGame mode={mode} buddyName={botName} onFinish={onFinish} />;
       case "word-scramble":
-        return <WordScrambleGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <WordScrambleGame mode={mode} buddyName={botName} onFinish={onFinish} />;
       case "rock-paper-scissors":
-        return <RPSGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <RPSGame mode={mode} buddyName={botName} onFinish={onFinish} />;
       case "trivia":
-        return <TriviaGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <TriviaGame mode={mode} buddyName={botName} onFinish={onFinish} />;
       case "reaction":
-        return <ReactionGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <ReactionGame mode={mode} buddyName={botName} onFinish={onFinish} />;
       case "battleship":
-        return <BattleshipMiniGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <BattleshipMiniGame mode={mode} buddyName={botName} onFinish={onFinish} />;
       case "ludo":
-        return <LudoRaceGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <LudoRaceGame mode={mode} buddyName={botName} onFinish={onFinish} />;
       case "chess":
         return <QuickChessGame />;
       case "would-you-rather":
       case "truth-or-dare":
       case "riddles":
-        return <PartyDeckGame gameId={gameId} buddyName={buddy.name} />;
+        return <PartyDeckGame gameId={gameId} buddyName={botName} />;
       default:
-        return <TicTacToeGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
+        return <TicTacToeGame mode={mode} buddyName={botName} onFinish={onFinish} />;
     }
   };
 
@@ -91,7 +91,7 @@ function GameArenaInner({ gameId }: { gameId: string }) {
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full glass-panel px-3 py-1 text-xs font-semibold capitalize">
               <Users className="h-3.5 w-3.5 text-cyan-400" />
-              {mode === "ai" ? `Vs ${buddy.name} (AI)` : mode === "local" ? "Local 2-Player" : `Online Room`}
+              {mode === "ai" ? `Vs ${botName} (AI)` : mode === "local" ? "Local 2-Player" : `Online Room`}
             </span>
             {room && (
               <button
