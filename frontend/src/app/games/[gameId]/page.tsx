@@ -3,7 +3,7 @@
 import React, { Suspense, use } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Copy, Users } from "lucide-react";
+import { ArrowLeft, Copy, Share2, Users } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import {
   BattleshipMiniGame,
@@ -20,64 +20,58 @@ import {
   WordChainGame,
   WordScrambleGame,
 } from "@/components/games/PlayableGames";
-import { apiRequest } from "@/lib/api";
 import { useApp } from "@/lib/app-context";
 
 function GameArenaInner({ gameId }: { gameId: string }) {
   const search = useSearchParams();
   const mode = (search.get("mode") as "ai" | "local" | "online") || "ai";
   const room = search.get("room");
-  const { botName, backendOnline, showToast } = useApp();
+  const { buddy, recordGameResult, showToast } = useApp();
 
   const onFinish = (result: "win" | "loss" | "draw", score: number) => {
     showToast(result === "win" ? `GG! You earned ${score} pts!` : `Round ended (${result}).`);
-    if (backendOnline) {
-      apiRequest("/api/games/sessions", {
-        method: "POST",
-        body: JSON.stringify({
-          game_type: gameId,
-          mode,
-          result,
-          score,
-          opponent_name: mode === "ai" ? botName : "Friend",
-          room_code: room || undefined,
-        }),
-      }).catch(() => {});
-    }
+    recordGameResult({
+      game_id: gameId,
+      game_name: gameId.replace(/-/g, " "),
+      mode,
+      result,
+      score,
+      opponent: mode === "ai" ? buddy.name : "Friend",
+    });
   };
 
   const renderGame = () => {
     switch (gameId) {
       case "tic-tac-toe":
-        return <TicTacToeGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <TicTacToeGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
       case "connect-four":
-        return <ConnectFourGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <ConnectFourGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
       case "memory-match":
-        return <MemoryMatchGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <MemoryMatchGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
       case "colorcard":
-        return <ColorCardGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <ColorCardGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
       case "word-chain":
-        return <WordChainGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <WordChainGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
       case "word-scramble":
-        return <WordScrambleGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <WordScrambleGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
       case "rock-paper-scissors":
-        return <RPSGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <RPSGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
       case "trivia":
-        return <TriviaGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <TriviaGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
       case "reaction":
-        return <ReactionGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <ReactionGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
       case "battleship":
-        return <BattleshipMiniGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <BattleshipMiniGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
       case "ludo":
-        return <LudoRaceGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <LudoRaceGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
       case "chess":
         return <QuickChessGame />;
       case "would-you-rather":
       case "truth-or-dare":
       case "riddles":
-        return <PartyDeckGame gameId={gameId} buddyName={botName} />;
+        return <PartyDeckGame gameId={gameId} buddyName={buddy.name} />;
       default:
-        return <TicTacToeGame mode={mode} buddyName={botName} onFinish={onFinish} />;
+        return <TicTacToeGame mode={mode} buddyName={buddy.name} onFinish={onFinish} />;
     }
   };
 
@@ -86,23 +80,28 @@ function GameArenaInner({ gameId }: { gameId: string }) {
       <div className="mx-auto max-w-4xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/games" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" /> Back to Lobby
+            <ArrowLeft className="h-4 w-4" /> Back to Games Lounge
           </Link>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full glass-panel px-3 py-1 text-xs font-semibold capitalize">
-              <Users className="h-3.5 w-3.5 text-cyan-400" />
-              {mode === "ai" ? `Vs ${botName} (AI)` : mode === "local" ? "Local 2-Player" : `Online Room`}
+              <Users className="h-3.5 w-3.5 text-teal-300" />
+              {mode === "ai" ? `Vs ${buddy.name} (AI)` : mode === "local" ? "Local 2-Player" : "Online Room"}
             </span>
             {room && (
-              <button
-                onClick={() => {
-                  navigator.clipboard?.writeText(room);
-                  showToast(`Copied room code ${room}`);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-pink-500/20 px-3 py-1 text-xs font-bold text-pink-300"
-              >
-                {room} <Copy className="h-3 w-3" />
-              </button>
+              <>
+                <button
+                  onClick={() => { navigator.clipboard?.writeText(room); showToast(`Copied room code ${room}`); }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/20 px-3 py-1 text-xs font-bold text-violet-300"
+                >
+                  {room} <Copy className="h-3 w-3" />
+                </button>
+                <button
+                  onClick={() => { navigator.clipboard?.writeText(window.location.href); showToast("Invite link copied!"); }}
+                  className="inline-flex items-center gap-1 rounded-full bg-teal-500/20 px-3 py-1 text-xs font-semibold text-teal-300"
+                >
+                  <Share2 className="h-3 w-3" /> Invite
+                </button>
+              </>
             )}
           </div>
         </div>

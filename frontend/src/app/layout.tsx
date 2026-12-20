@@ -3,9 +3,9 @@ import "./globals.css";
 import { AppProvider } from "@/lib/app-context";
 
 export const metadata: Metadata = {
-  title: "BuddyAI — Voice-Only AI Companion",
+  title: "BuddyAI — Your Immersive AI Companion Universe",
   description:
-    "Your personal Female or Male AI companion bot with natural voice conversations, automatic multilingual adaptation, 15 playable games, and mood-based music.",
+    "Create realistic 3D human avatars, customize your AI best friend, talk naturally through real-time multilingual voice, design outfits, play 15 multiplayer games, and discover mood-based music.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -2,57 +2,27 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Gamepad2, Globe2, Mic, Music2, ShieldCheck, Sparkles } from "lucide-react";
-import { CompanionBot } from "@/components/companion/CompanionBot";
+import { ArrowRight, Gamepad2, Mic, Music2, Scissors, ShieldCheck, Sparkles } from "lucide-react";
+import { HumanAvatarViewer } from "@/components/avatar3d/HumanAvatarViewer";
 import { useApp } from "@/lib/app-context";
 
-const FEATURES = [
-  {
-    icon: Mic,
-    title: "Voice-Only Best Friend",
-    desc: "Zero chat bubbles or texting screens. Talk naturally through real-time voice with your Female or Male AI bot.",
-    color: "from-pink-500 to-rose-500",
-  },
-  {
-    icon: Globe2,
-    title: "Automatic Language & Slang",
-    desc: "Speak English, Telugu, Hindi, Tamil, Kannada, Malayalam, Korean, Spanish, or mix them freely.",
-    color: "from-violet-500 to-indigo-500",
-  },
-  {
-    icon: Gamepad2,
-    title: "Playable Multiplayer Games",
-    desc: "15 real playable games — Connect Four, Tic-Tac-Toe, Chess, ColorCard, Word Chain, Trivia, and private rooms.",
-    color: "from-cyan-400 to-violet-600",
-  },
-  {
-    icon: Music2,
-    title: "Mood-Based Music Lounge",
-    desc: "14 moods, multilingual discovery links, and live in-app ambient soundscapes.",
-    color: "from-emerald-400 to-teal-600",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Consent-First & Transparent",
-    desc: "Always honest that your bot is AI. No raw voice recordings saved by default; memories require your consent.",
-    color: "from-fuchsia-500 to-indigo-600",
-  },
-  {
-    icon: Sparkles,
-    title: "Instant & Lightweight",
-    desc: "One clean companion bot — pick Female or Male in one tap. Fast on desktop, tablet, and phone.",
-    color: "from-amber-400 to-pink-500",
-  },
+const PILLARS = [
+  { icon: Mic, title: "Voice-Only Best Friend", desc: "Real-time voice conversations with lip-syncing 3D companions, multilingual detection, and zero chat bubbles.", accent: "from-violet-600 to-purple-500" },
+  { icon: Sparkles, title: "Realistic 3D Humans", desc: "My Avatar and My Buddy — independent ARKit-rigged human models with live face, hair, eye, and skin customization.", accent: "from-purple-500 to-teal-500" },
+  { icon: Scissors, title: "Fashion & Outfit Designer", desc: "Indian sarees, lehengas, kurtis, streetwear, Korean-inspired looks, custom colors, fabrics, and saved ensembles.", accent: "from-teal-500 to-violet-500" },
+  { icon: Gamepad2, title: "15 Playable Games", desc: "AI companion mode, local 2-player, and private room-code online multiplayer with scores, rankings & achievements.", accent: "from-indigo-500 to-teal-400" },
+  { icon: Music2, title: "Mood Music Lounge", desc: "14 moods, multilingual discovery links, playlists, favourites, and live Web Audio ambient soundscapes.", accent: "from-violet-500 to-fuchsia-500" },
+  { icon: ShieldCheck, title: "Consent & Privacy First", desc: "Transparent AI identity, zero raw voice storage by default, and full control to view, edit, or delete memories.", accent: "from-teal-600 to-indigo-600" },
 ];
 
 export default function LandingPage() {
-  const { botName, botGender, setBotGender } = useApp();
+  const { avatar, buddy } = useApp();
 
   return (
     <div className="min-h-screen aura-bg text-foreground overflow-x-hidden">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 via-violet-500 to-amber-400 text-white shadow-aura">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-purple-500 to-teal-400 text-white shadow-aura">
             <Sparkles className="h-5 w-5" />
           </span>
           <span className="font-display text-2xl font-bold tracking-tight">
@@ -64,66 +34,64 @@ export default function LandingPage() {
             Sign in
           </Link>
           <Link href="/onboarding" className="btn-primary rounded-full px-5 py-2.5 text-sm font-semibold">
-            Get Started
+            Enter Universe
           </Link>
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-7xl items-center gap-12 px-6 pb-20 pt-8 lg:grid-cols-12">
-        <div className="lg:col-span-6 space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-pink-500/30 bg-pink-500/10 px-3.5 py-1.5 text-xs font-semibold text-pink-400">
-            <Sparkles className="h-3.5 w-3.5" />
-            Voice-Only AI Companion • Games • Music
-          </div>
-
-          <h1 className="font-display text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.04] tracking-tight">
-            Meet your <span className="text-gradient">AI best friend</span>.
+      <section className="mx-auto grid max-w-7xl items-center gap-10 px-6 pb-20 pt-6 lg:grid-cols-12">
+        <div className="lg:col-span-5 space-y-6">
+          <span className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/10 px-3.5 py-1.5 text-xs font-semibold text-violet-300">
+            <Sparkles className="h-3.5 w-3.5 text-teal-300" />
+            Not a chatbot. A living companion universe.
+          </span>
+          <h1 className="font-display text-5xl sm:text-6xl font-bold leading-[1.03] tracking-tight">
+            Your world with <span className="text-gradient">{buddy.name}</span>.
           </h1>
-
-          <p className="max-w-xl text-base sm:text-lg text-muted leading-relaxed">
-            Pick a Female or Male companion bot, talk naturally through voice in your own language,
-            play 15 multiplayer games, and discover music that matches your mood.
+          <p className="text-base text-muted leading-relaxed">
+            Step into an atmospheric 3D space where you customize realistic human characters,
+            talk naturally through multilingual voice, design outfits, play 15 games, and tune
+            music to your mood.
           </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link href="/onboarding" className="btn-primary inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold">
-              Start Now <ArrowRight className="h-4 w-4" />
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Link href="/home" className="btn-primary inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold">
+              Enter World <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/voice" className="glass-panel inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold hover:bg-white/10 transition">
-              <Mic className="h-4 w-4 text-pink-400" /> Talk to {botName}
+            <Link href="/voice" className="btn-ghost inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold">
+              <Mic className="h-4 w-4 text-teal-300" /> Talk to {buddy.name}
             </Link>
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 pt-1 text-[11px] text-muted">
+            <span>Realistic 3D Humans</span>
+            <span>•</span>
+            <span>Voice-Only Companion</span>
+            <span>•</span>
+            <span>Always Transparent AI</span>
           </div>
         </div>
 
-        <div className="lg:col-span-6 flex items-center justify-center">
-          <div className="glass-panel rounded-[2.5rem] px-8 py-10 w-full max-w-md flex justify-center">
-            <CompanionBot
-              name={botName}
-              gender={botGender}
-              onGenderChange={setBotGender}
-              showSwitcher
-              size="lg"
-            />
-          </div>
+        <div className="lg:col-span-7 relative">
+          <div className="pointer-events-none absolute -inset-6 rounded-full bg-gradient-to-tr from-violet-600/20 via-purple-500/15 to-teal-400/20 blur-3xl" />
+          <HumanAvatarViewer character={avatar} buddyCharacter={buddy} heightClass="h-[460px] sm:h-[540px]" showControls />
         </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-6 pb-24">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, desc, color }) => (
-            <div key={title} className="glass-panel rounded-3xl p-6 transition hover:-translate-y-1">
-              <div className={`mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${color} text-white shadow-lg`}>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {PILLARS.map(({ icon: Icon, title, desc, accent }) => (
+            <div key={title} className="glass-panel glass-panel-hover rounded-3xl p-6 space-y-3">
+              <span className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${accent} text-white shadow-lg`}>
                 <Icon className="h-5 w-5" />
-              </div>
+              </span>
               <h3 className="font-display text-xl font-bold">{title}</h3>
-              <p className="mt-2 text-sm text-muted leading-relaxed">{desc}</p>
+              <p className="text-xs text-muted leading-relaxed">{desc}</p>
             </div>
           ))}
         </div>
       </section>
 
       <footer className="border-t border-white/10 py-8 text-center text-xs text-muted">
-        BuddyAI • Always transparent AI companion • Consent-based memory • No raw voice storage by default
+        BuddyAI • Transparent AI Companion Universe • Consent-Based Memory • Zero Raw Voice Storage
       </footer>
     </div>
   );

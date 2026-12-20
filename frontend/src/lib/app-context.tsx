@@ -2,9 +2,45 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { apiRequest, clearStoredTokens, getStoredToken, setStoredTokens } from "./api";
+import { DEFAULT_AVATAR, DEFAULT_BUDDY } from "./avatar-defaults";
 import { LOCAL_MUSIC_TRACKS } from "./music-catalog";
 import { synthAudio } from "./synth-audio";
-import type { BotGender, MemoryItem, MusicTrack, UserProfile } from "./types";
+import type {
+  CharacterData,
+  MemoryItem,
+  MusicTrack,
+  SavedOutfitDTO,
+  UserProfile,
+} from "./types";
+
+export interface SavedAppearance {
+  id: string;
+  role: "avatar" | "buddy";
+  label: string;
+  snapshot: CharacterData;
+  created_at: string;
+}
+
+export interface GameHistoryEntry {
+  id: string;
+  game_id: string;
+  game_name: string;
+  mode: "ai" | "local" | "online";
+  result: "win" | "loss" | "draw";
+  score: number;
+  opponent: string;
+  played_at: string;
+}
+
+export interface CompanionPersona {
+  personality_preset: string;
+  voice_id: string;
+  humor_level: number;
+  warmth_level: number;
+  sarcasm_level: number;
+  teasing_enabled: boolean;
+  preferred_genres: string[];
+}
 
 interface MusicState {
   currentTrack: MusicTrack | null;
@@ -22,14 +58,26 @@ interface AppContextValue {
   theme: "light" | "dark";
   toggleTheme: () => void;
   setTheme: (t: "light" | "dark") => void;
-  botName: string;
-  botGender: BotGender;
-  setBotGender: (g: BotGender) => void;
-  setBotName: (name: string) => void;
+  avatar: CharacterData;
+  buddy: CharacterData;
+  updateAvatar: (patch: Partial<CharacterData>) => void;
+  updateBuddy: (patch: Partial<CharacterData>) => void;
+  savedAppearances: SavedAppearance[];
+  saveAppearance: (role: "avatar" | "buddy", label: string) => Promise<void>;
+  applyAppearance: (id: string) => void;
+  deleteAppearance: (id: string) => void;
+  savedOutfits: SavedOutfitDTO[];
+  saveOutfit: (name: string, role: "avatar" | "buddy" | "both", aesthetic: string, snapshot: CharacterData["outfit_params"]) => Promise<void>;
+  deleteOutfit: (id: string) => Promise<void>;
+  persona: CompanionPersona;
+  updatePersona: (patch: Partial<CompanionPersona>) => void;
+  gameHistory: GameHistoryEntry[];
+  recordGameResult: (entry: Omit<GameHistoryEntry, "id" | "played_at">) => void;
   memories: MemoryItem[];
   memoryConsent: boolean;
   setMemoryConsent: (enabled: boolean) => void;
   addMemory: (category: string, key: string, value: string, consentGranted: boolean) => Promise<void>;
+  updateMemoryItem: (id: string, key: string, value: string) => Promise<void>;
   toggleMemory: (id: string) => Promise<void>;
   deleteMemory: (id: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
@@ -40,7 +88,6 @@ interface AppContextValue {
     preferred_name: string;
     nickname?: string;
     companion_name: string;
-    bot_gender: BotGender;
     primary_language: string;
     voice_id: string;
     personality_preset: string;
@@ -56,20 +103,36 @@ interface AppContextValue {
   setVolume: (v: number) => void;
   toggleFavouriteTrack: (track: MusicTrack) => void;
   createPlaylist: (name: string, mood: string, tracks: MusicTrack[]) => void;
+  deletePlaylist: (id: string) => void;
   toast: string | null;
   showToast: (msg: string) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
-const LS_KEY = "buddyai_bot_state_v1";
+const LS_KEY = "buddyai_universe_v4";
+
+const DEFAULT_PERSONA: CompanionPersona = {
+  personality_preset: "best_friend",
+  voice_id: "coral",
+  humor_level: 0.75,
+  warmth_level: 0.85,
+  sarcasm_level: 0.35,
+  teasing_enabled: true,
+  preferred_genres: ["Pop", "Indie", "Lo-fi"],
+};
 
 interface LocalPersisted {
   user: UserProfile | null;
-  botName: string;
-  botGender: BotGender;
+  avatar: CharacterData;
+  buddy: CharacterData;
+  savedAppearances: SavedAppearance[];
+  savedOutfits: SavedOutfitDTO[];
+  persona: CompanionPersona;
+  gameHistory: GameHistoryEntry[];
   memories: MemoryItem[];
   memoryConsent: boolean;
   favourites: string[];
+  recentlyPlayed: MusicTrack[];
   playlists: { id: string; name: string; mood: string; tracks: MusicTrack[] }[];
   theme: "light" | "dark";
 }
@@ -98,8 +161,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [backendOnline, setBackendOnline] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [theme, setThemeState] = useState<"light" | "dark">("dark");
-  const [botName, setBotNameState] = useState("Nova");
-  const [botGender, setBotGenderState] = useState<BotGender>("female");
+  const [avatar, setAvatar] = useState<CharacterData>(DEFAULT_AVATAR);
+  const [buddy, setBuddy] = useState<CharacterData>(DEFAULT_BUDDY);
+  const [savedAppearances, setSavedAppearances] = useState<SavedAppearance[]>([]);
+  const [savedOutfits, setSavedOutfits] = useState<SavedOutfitDTO[]>([]);
+  const [persona, setPersona] = useState<CompanionPersona>(DEFAULT_PERSONA);
+  const [gameHistory, setGameHistory] = useState<GameHistoryEntry[]>([]);
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [memoryConsent, setMemoryConsentState] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -113,9 +180,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     playlists: [
       {
         id: "pl-peaceful",
-        name: "Peaceful Evening Glow",
+        name: "Lavender Night Vibes",
         mood: "peaceful",
         tracks: LOCAL_MUSIC_TRACKS.filter((t) => ["peaceful", "relaxed", "sleepy"].includes(t.mood)).slice(0, 4),
+      },
+      {
+        id: "pl-focus",
+        name: "Midnight Studio Focus",
+        mood: "motivated",
+        tracks: LOCAL_MUSIC_TRACKS.filter((t) => ["motivated", "relaxed", "nostalgic"].includes(t.mood)).slice(0, 4),
       },
     ],
   });
@@ -137,30 +210,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     applyTheme(theme === "dark" ? "light" : "dark");
   }, [theme, applyTheme]);
 
-  const setBotGender = useCallback(
-    (g: BotGender) => {
-      setBotGenderState(g);
-      writeLocal({ botGender: g });
-      showToast(`Switched bot to ${g === "female" ? "Female" : "Male"}.`);
-    },
-    [showToast]
-  );
-
-  const setBotName = useCallback((name: string) => {
-    const clean = name.trim() || "Nova";
-    setBotNameState(clean);
-    writeLocal({ botName: clean });
-  }, []);
-
   useEffect(() => {
     const saved = readLocal();
     applyTheme(saved.theme || "dark");
-    if (saved.botName) setBotNameState(saved.botName);
-    if (saved.botGender) setBotGenderState(saved.botGender);
+    if (saved.avatar) setAvatar({ ...DEFAULT_AVATAR, ...saved.avatar, external_glb_url: saved.avatar.external_glb_url || DEFAULT_AVATAR.external_glb_url });
+    if (saved.buddy) setBuddy({ ...DEFAULT_BUDDY, ...saved.buddy, external_glb_url: saved.buddy.external_glb_url || DEFAULT_BUDDY.external_glb_url });
+    if (saved.savedAppearances) setSavedAppearances(saved.savedAppearances);
+    if (saved.savedOutfits) setSavedOutfits(saved.savedOutfits);
+    if (saved.persona) setPersona({ ...DEFAULT_PERSONA, ...saved.persona });
+    if (saved.gameHistory) setGameHistory(saved.gameHistory);
     if (saved.memories) setMemories(saved.memories);
     if (typeof saved.memoryConsent === "boolean") setMemoryConsentState(saved.memoryConsent);
-    if (saved.favourites) setMusic((m) => ({ ...m, favourites: saved.favourites || [] }));
-    if (saved.playlists) setMusic((m) => ({ ...m, playlists: saved.playlists || m.playlists }));
+    if (saved.favourites || saved.playlists || saved.recentlyPlayed) {
+      setMusic((m) => ({
+        ...m,
+        favourites: saved.favourites || m.favourites,
+        recentlyPlayed: saved.recentlyPlayed || m.recentlyPlayed,
+        playlists: saved.playlists || m.playlists,
+      }));
+    }
     if (saved.user) setUser(saved.user);
 
     (async () => {
@@ -170,7 +238,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (getStoredToken()) {
           const me = await apiRequest<UserProfile>("/api/auth/me");
           setUser(me);
-          if (me.companion_name) setBotNameState(me.companion_name);
+          try {
+            const chars = await apiRequest<CharacterData[]>("/api/characters");
+            const av = chars.find((c) => c.role === "avatar");
+            const bd = chars.find((c) => c.role === "buddy");
+            if (av) setAvatar({ ...DEFAULT_AVATAR, ...av, external_glb_url: av.external_glb_url || DEFAULT_AVATAR.external_glb_url });
+            if (bd) setBuddy({ ...DEFAULT_BUDDY, ...bd, external_glb_url: bd.external_glb_url || DEFAULT_BUDDY.external_glb_url });
+          } catch {
+            // keep local defaults
+          }
+          try {
+            const outfits = await apiRequest<SavedOutfitDTO[]>("/api/wardrobe/saved-outfits");
+            setSavedOutfits(outfits);
+          } catch {
+            // ignore
+          }
+          try {
+            const hist = await apiRequest<{ id: string; game_type: string; mode: "ai" | "local" | "online"; result: "win" | "loss" | "draw"; score: number; opponent_name: string; started_at: string }[]>("/api/games/history");
+            if (Array.isArray(hist) && hist.length > 0) {
+              setGameHistory(
+                hist.map((h) => ({
+                  id: h.id,
+                  game_id: h.game_type,
+                  game_name: h.game_type.replace(/-/g, " "),
+                  mode: h.mode,
+                  result: h.result,
+                  score: h.score,
+                  opponent: h.opponent_name,
+                  played_at: h.started_at,
+                }))
+              );
+            }
+          } catch {
+            // ignore
+          }
           try {
             const memResp = await apiRequest<{ memory_consent_enabled: boolean; memories: MemoryItem[] }>("/api/memory");
             setMemoryConsentState(memResp.memory_consent_enabled);
@@ -187,6 +288,160 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     })();
   }, [applyTheme]);
 
+  const updateAvatar = useCallback(
+    (patch: Partial<CharacterData>) => {
+      setAvatar((prev) => {
+        const next: CharacterData = {
+          ...prev,
+          ...patch,
+          face_params: { ...prev.face_params, ...(patch.face_params || {}) },
+          body_params: { ...prev.body_params, ...(patch.body_params || {}) },
+          hair_params: { ...prev.hair_params, ...(patch.hair_params || {}) },
+          makeup_params: { ...prev.makeup_params, ...(patch.makeup_params || {}) },
+          outfit_params: { ...prev.outfit_params, ...(patch.outfit_params || {}) },
+          studio_tweaks: { ...(prev.studio_tweaks || {}), ...(patch.studio_tweaks || {}) },
+        };
+        writeLocal({ avatar: next });
+        if (backendOnline && getStoredToken()) {
+          apiRequest("/api/characters/avatar", { method: "PUT", body: JSON.stringify(patch) }).catch(() => {});
+        }
+        return next;
+      });
+    },
+    [backendOnline]
+  );
+
+  const updateBuddy = useCallback(
+    (patch: Partial<CharacterData>) => {
+      setBuddy((prev) => {
+        const next: CharacterData = {
+          ...prev,
+          ...patch,
+          face_params: { ...prev.face_params, ...(patch.face_params || {}) },
+          body_params: { ...prev.body_params, ...(patch.body_params || {}) },
+          hair_params: { ...prev.hair_params, ...(patch.hair_params || {}) },
+          makeup_params: { ...prev.makeup_params, ...(patch.makeup_params || {}) },
+          outfit_params: { ...prev.outfit_params, ...(patch.outfit_params || {}) },
+          studio_tweaks: { ...(prev.studio_tweaks || {}), ...(patch.studio_tweaks || {}) },
+        };
+        writeLocal({ buddy: next });
+        if (backendOnline && getStoredToken()) {
+          apiRequest("/api/characters/buddy", { method: "PUT", body: JSON.stringify(patch) }).catch(() => {});
+        }
+        return next;
+      });
+    },
+    [backendOnline]
+  );
+
+  const saveAppearance = useCallback(
+    async (role: "avatar" | "buddy", label: string) => {
+      const snap = role === "avatar" ? avatar : buddy;
+      const entry: SavedAppearance = {
+        id: `look-${Date.now()}`,
+        role,
+        label: label.trim() || `${snap.name} Look`,
+        snapshot: JSON.parse(JSON.stringify(snap)),
+        created_at: new Date().toISOString(),
+      };
+      if (backendOnline && getStoredToken()) {
+        apiRequest("/api/characters/presets", {
+          method: "POST",
+          body: JSON.stringify({ ...snap, role, name: entry.label }),
+        }).catch(() => {});
+      }
+      setSavedAppearances((prev) => {
+        const next = [entry, ...prev].slice(0, 18);
+        writeLocal({ savedAppearances: next });
+        return next;
+      });
+      showToast(`Saved appearance "${entry.label}"`);
+    },
+    [avatar, backendOnline, buddy, showToast]
+  );
+
+  const applyAppearance = useCallback(
+    (id: string) => {
+      const found = savedAppearances.find((a) => a.id === id);
+      if (!found) return;
+      if (found.role === "avatar") updateAvatar(found.snapshot);
+      else updateBuddy(found.snapshot);
+      showToast(`Loaded "${found.label}"!`);
+    },
+    [savedAppearances, showToast, updateAvatar, updateBuddy]
+  );
+
+  const deleteAppearance = useCallback((id: string) => {
+    setSavedAppearances((prev) => {
+      const next = prev.filter((a) => a.id !== id);
+      writeLocal({ savedAppearances: next });
+      return next;
+    });
+  }, []);
+
+  const updatePersona = useCallback(
+    (patch: Partial<CompanionPersona>) => {
+      setPersona((prev) => {
+        const next = { ...prev, ...patch };
+        writeLocal({ persona: next });
+        if (backendOnline && getStoredToken()) {
+          apiRequest("/api/profile/companion", {
+            method: "PUT",
+            body: JSON.stringify({
+              personality_preset: next.personality_preset,
+              humor_level: next.humor_level,
+              warmth_level: next.warmth_level,
+              sarcasm_level: next.sarcasm_level,
+              teasing_enabled: next.teasing_enabled,
+            }),
+          }).catch(() => {});
+          if (patch.voice_id) {
+            apiRequest("/api/profile/voice", {
+              method: "PUT",
+              body: JSON.stringify({ voice_id: patch.voice_id }),
+            }).catch(() => {});
+          }
+          if (patch.preferred_genres) {
+            apiRequest("/api/music/preferences", {
+              method: "PUT",
+              body: JSON.stringify({ preferred_genres: patch.preferred_genres }),
+            }).catch(() => {});
+          }
+        }
+        return next;
+      });
+    },
+    [backendOnline]
+  );
+
+  const recordGameResult = useCallback(
+    (entry: Omit<GameHistoryEntry, "id" | "played_at">) => {
+      const full: GameHistoryEntry = {
+        ...entry,
+        id: `gm-${Date.now()}`,
+        played_at: new Date().toISOString(),
+      };
+      setGameHistory((prev) => {
+        const next = [full, ...prev].slice(0, 40);
+        writeLocal({ gameHistory: next });
+        return next;
+      });
+      if (backendOnline && getStoredToken()) {
+        apiRequest("/api/games/sessions", {
+          method: "POST",
+          body: JSON.stringify({
+            game_type: entry.game_id,
+            mode: entry.mode,
+            result: entry.result,
+            score: entry.score,
+            opponent_name: entry.opponent,
+          }),
+        }).catch(() => {});
+      }
+    },
+    [backendOnline]
+  );
+
   const login = useCallback(
     async (email: string, password: string) => {
       if (backendOnline) {
@@ -196,8 +451,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         );
         setStoredTokens(res.access_token, res.refresh_token);
         setUser(res.user);
-        if (res.user.companion_name) setBotNameState(res.user.companion_name);
-        writeLocal({ user: res.user, botName: res.user.companion_name || botName });
+        writeLocal({ user: res.user });
+        updateAvatar({ name: res.user.preferred_name });
+        updateBuddy({ name: res.user.companion_name || "Nova" });
         showToast(`Welcome back, ${res.user.preferred_name}!`);
       } else {
         const localUser: UserProfile = readLocal().user || {
@@ -206,18 +462,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           username: email.split("@")[0],
           preferred_name: email.split("@")[0] || "Friend",
           onboarding_completed: true,
-          companion_name: botName,
+          companion_name: buddy.name || "Nova",
           primary_language: "en",
           theme,
           memory_consent_enabled: memoryConsent,
-          voice_id: "coral",
+          voice_id: persona.voice_id,
         };
         setUser(localUser);
         writeLocal({ user: localUser });
         showToast(`Signed in locally as ${localUser.preferred_name}.`);
       }
     },
-    [backendOnline, botName, memoryConsent, showToast, theme]
+    [backendOnline, buddy.name, memoryConsent, persona.voice_id, showToast, theme, updateAvatar, updateBuddy]
   );
 
   const register = useCallback(
@@ -232,7 +488,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         );
         setStoredTokens(res.access_token, res.refresh_token);
         setUser(res.user);
-        writeLocal({ user: res.user, botName: companionName });
+        writeLocal({ user: res.user });
       } else {
         const localUser: UserProfile = {
           id: `local-${Date.now()}`,
@@ -244,15 +500,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           primary_language: "en",
           theme,
           memory_consent_enabled: false,
-          voice_id: "coral",
+          voice_id: persona.voice_id,
         };
         setUser(localUser);
-        writeLocal({ user: localUser, botName: companionName });
+        writeLocal({ user: localUser });
       }
-      setBotNameState(companionName);
+      updateAvatar({ name: preferredName });
+      updateBuddy({ name: companionName });
       showToast(`Welcome to BuddyAI, ${preferredName}! ${companionName} is ready.`);
     },
-    [backendOnline, showToast, theme]
+    [backendOnline, persona.voice_id, showToast, theme, updateAvatar, updateBuddy]
   );
 
   const logout = useCallback(() => {
@@ -264,7 +521,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateNames = useCallback(
     async (preferredName: string, companionName: string, nickname?: string) => {
-      setBotNameState(companionName);
       setUser((prev) => {
         const next: UserProfile = {
           ...(prev || {
@@ -275,24 +531,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             primary_language: "en",
             theme,
             memory_consent_enabled: memoryConsent,
-            voice_id: "coral",
+            voice_id: persona.voice_id,
           }),
           preferred_name: preferredName,
           nickname: nickname ?? prev?.nickname,
           companion_name: companionName,
         };
-        writeLocal({ user: next, botName: companionName });
+        writeLocal({ user: next });
         return next;
       });
+      updateAvatar({ name: preferredName });
+      updateBuddy({ name: companionName });
       if (backendOnline && getStoredToken()) {
         await apiRequest("/api/profile", {
           method: "PUT",
           body: JSON.stringify({ preferred_name: preferredName, companion_name: companionName, nickname }),
         }).catch(() => {});
       }
-      showToast(`Updated! You're ${preferredName} and your bot is ${companionName}.`);
+      showToast(`Updated! You're ${preferredName} and your buddy is ${companionName}.`);
     },
-    [backendOnline, memoryConsent, showToast, theme]
+    [backendOnline, memoryConsent, persona.voice_id, showToast, theme, updateAvatar, updateBuddy]
   );
 
   const completeOnboarding = useCallback(
@@ -300,7 +558,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       preferred_name: string;
       nickname?: string;
       companion_name: string;
-      bot_gender: BotGender;
       primary_language: string;
       voice_id: string;
       personality_preset: string;
@@ -309,8 +566,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       external_ai_disclosure_ack: boolean;
     }) => {
       setMemoryConsentState(data.memory_consent_enabled);
-      setBotNameState(data.companion_name);
-      setBotGenderState(data.bot_gender);
+      updatePersona({
+        voice_id: data.voice_id,
+        personality_preset: data.personality_preset,
+        preferred_genres: data.preferred_genres,
+      });
       const nextUser: UserProfile = {
         ...(user || { id: "local-user", email: "guest@buddyai.app", username: "guest", theme }),
         preferred_name: data.preferred_name,
@@ -322,7 +582,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         onboarding_completed: true,
       };
       setUser(nextUser);
-      writeLocal({ user: nextUser, botName: data.companion_name, botGender: data.bot_gender, memoryConsent: data.memory_consent_enabled });
+      writeLocal({ user: nextUser, memoryConsent: data.memory_consent_enabled });
+      updateAvatar({ name: data.preferred_name });
+      updateBuddy({ name: data.companion_name });
 
       if (data.memory_consent_enabled && memories.length === 0) {
         const seeded: MemoryItem[] = [
@@ -332,14 +594,56 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setMemories(seeded);
         writeLocal({ memories: seeded });
       }
-
       if (backendOnline && getStoredToken()) {
-        const { bot_gender: _ignored, ...apiPayload } = data;
-        void _ignored;
-        await apiRequest("/api/profile/onboarding", { method: "POST", body: JSON.stringify({ ...apiPayload, theme }) }).catch(() => {});
+        await apiRequest("/api/profile/onboarding", { method: "POST", body: JSON.stringify({ ...data, theme }) }).catch(() => {});
       }
     },
-    [backendOnline, memories.length, theme, user]
+    [backendOnline, memories.length, theme, updateAvatar, updateBuddy, updatePersona, user]
+  );
+
+  const saveOutfit = useCallback(
+    async (name: string, role: "avatar" | "buddy" | "both", aesthetic: string, snapshot: CharacterData["outfit_params"]) => {
+      const localItem: SavedOutfitDTO = {
+        id: `outfit-${Date.now()}`,
+        outfit_name: name,
+        character_role: role,
+        aesthetic,
+        outfit_snapshot: snapshot,
+        created_at: new Date().toISOString(),
+      };
+      if (backendOnline && getStoredToken()) {
+        try {
+          const res = await apiRequest<{ id: string }>("/api/wardrobe/saved-outfits", {
+            method: "POST",
+            body: JSON.stringify({ outfit_name: name, character_role: role, aesthetic, outfit_snapshot: snapshot }),
+          });
+          localItem.id = res.id;
+        } catch {
+          // keep local id
+        }
+      }
+      setSavedOutfits((prev) => {
+        const next = [localItem, ...prev];
+        writeLocal({ savedOutfits: next });
+        return next;
+      });
+      showToast(`Saved "${name}" to your wardrobe!`);
+    },
+    [backendOnline, showToast]
+  );
+
+  const deleteOutfit = useCallback(
+    async (id: string) => {
+      if (backendOnline && getStoredToken()) {
+        apiRequest(`/api/wardrobe/saved-outfits/${id}`, { method: "DELETE" }).catch(() => {});
+      }
+      setSavedOutfits((prev) => {
+        const next = prev.filter((o) => o.id !== id);
+        writeLocal({ savedOutfits: next });
+        return next;
+      });
+    },
+    [backendOnline]
   );
 
   const setMemoryConsent = useCallback(
@@ -393,6 +697,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [backendOnline, showToast]
   );
 
+  const updateMemoryItem = useCallback(
+    async (id: string, key: string, value: string) => {
+      setMemories((prev) => {
+        const next = prev.map((m) => (m.id === id ? { ...m, key, value, updated_at: new Date().toISOString() } : m));
+        writeLocal({ memories: next });
+        return next;
+      });
+      if (backendOnline && getStoredToken()) {
+        apiRequest(`/api/memory/${id}`, { method: "PUT", body: JSON.stringify({ key, value }) }).catch(() => {});
+      }
+      showToast("Memory updated.");
+    },
+    [backendOnline, showToast]
+  );
+
   const toggleMemory = useCallback(
     async (id: string) => {
       setMemories((prev) => {
@@ -425,12 +744,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const playTrack = useCallback(
     (track: MusicTrack) => {
-      setMusic((prev) => ({
-        ...prev,
-        currentTrack: track,
-        isPlaying: track.playable_in_app,
-        recentlyPlayed: [track, ...prev.recentlyPlayed.filter((t) => t.id !== track.id)].slice(0, 10),
-      }));
+      setMusic((prev) => {
+        const recent = [track, ...prev.recentlyPlayed.filter((t) => t.id !== track.id)].slice(0, 12);
+        writeLocal({ recentlyPlayed: recent });
+        return { ...prev, currentTrack: track, isPlaying: track.playable_in_app, recentlyPlayed: recent };
+      });
       if (track.playable_in_app && track.chord) {
         synthAudio.play(track.chord, track.bpm || 72, music.volume);
       } else {
@@ -447,10 +765,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (prev.isPlaying) {
         synthAudio.stop();
         return { ...prev, isPlaying: false };
-      } else {
-        synthAudio.play(prev.currentTrack.chord || [220, 277.18, 329.63], prev.currentTrack.bpm || 72, prev.volume);
-        return { ...prev, isPlaying: true };
       }
+      synthAudio.play(prev.currentTrack.chord || [220, 277.18, 329.63], prev.currentTrack.bpm || 72, prev.volume);
+      return { ...prev, isPlaying: true };
     });
   }, []);
 
@@ -491,6 +808,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [showToast]
   );
 
+  const deletePlaylist = useCallback((id: string) => {
+    setMusic((prev) => {
+      const pls = prev.playlists.filter((p) => p.id !== id);
+      writeLocal({ playlists: pls });
+      return { ...prev, playlists: pls };
+    });
+  }, []);
+
   return (
     <AppContext.Provider
       value={{
@@ -500,14 +825,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         theme,
         toggleTheme,
         setTheme: applyTheme,
-        botName,
-        botGender,
-        setBotGender,
-        setBotName,
+        avatar,
+        buddy,
+        updateAvatar,
+        updateBuddy,
+        savedAppearances,
+        saveAppearance,
+        applyAppearance,
+        deleteAppearance,
+        savedOutfits,
+        saveOutfit,
+        deleteOutfit,
+        persona,
+        updatePersona,
+        gameHistory,
+        recordGameResult,
         memories,
         memoryConsent,
         setMemoryConsent,
         addMemory,
+        updateMemoryItem,
         toggleMemory,
         deleteMemory,
         login,
@@ -523,13 +860,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setVolume,
         toggleFavouriteTrack,
         createPlaylist,
+        deletePlaylist,
         toast,
         showToast,
       }}
     >
       {children}
       {toast && (
-        <div className="fixed bottom-24 left-1/2 z-[100] -translate-x-1/2 rounded-full border border-white/20 bg-slate-950/90 px-5 py-2.5 text-sm font-medium text-white shadow-aura backdrop-blur-xl">
+        <div className="fixed bottom-24 left-1/2 z-[100] -translate-x-1/2 rounded-full border border-violet-300/25 bg-[#120e24]/95 px-5 py-2.5 text-sm font-medium text-white shadow-aura backdrop-blur-xl">
           {toast}
         </div>
       )}
