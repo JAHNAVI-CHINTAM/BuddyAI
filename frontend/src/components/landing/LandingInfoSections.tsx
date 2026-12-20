@@ -2,55 +2,75 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Lock, Mic, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  Code2,
+  Lock,
+  Mic,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
 
 const STEPS = [
   {
     num: "01",
-    title: "Create your space & names",
-    desc: "Sign up or jump straight into onboarding. Choose what to be called, name your AI companion, and pick your starting language and voice tone.",
+    title: "Choose names & vibe",
+    desc: "Pick what to be called, name your AI best friend, and choose your starting language and voice tone.",
   },
   {
     num: "02",
-    title: "Style My Avatar & My Buddy",
-    desc: "Customize realistic rigged 3D humans — skin glow, eye colors, ash-silver to teal ombre hair, ARKit expressions, eyewear, western & Indian fashion.",
+    title: "Style both characters",
+    desc: "Make My Avatar and My Buddy feel like yours — adjust face, hair colors, eyewear, and fashion styles.",
   },
   {
     num: "03",
-    title: "Talk, play & tune your mood",
-    desc: "Launch voice-only conversations with live lip-sync, challenge friends across 15 playable games, or queue mood-based music & ambient soundscapes.",
+    title: "Talk, play & listen",
+    desc: "Jump into natural voice chats, play 15 games with friends, or unwind with music matched to your mood.",
   },
+];
+
+const TECH_STACK = [
+  { name: "Next.js 15 & React 19", role: "Responsive web app & fast routing" },
+  { name: "Three.js & glTF/GLB", role: "Real-time 3D characters, IBL lighting & blendshapes" },
+  { name: "FastAPI & WebSockets", role: "REST APIs, ephemeral voice sessions & live game rooms" },
+  { name: "PostgreSQL & SQLAlchemy", role: "22-table relational schema with Alembic migrations" },
+  { name: "OpenAI Realtime (Optional)", role: "Low-latency server-side WebRTC voice integration" },
+  { name: "Web Audio & Web Speech", role: "In-app ambient soundscapes & browser voice fallback" },
 ];
 
 const FAQS = [
   {
-    q: "Is BuddyAI just another text chatbot?",
-    a: "No. BuddyAI is built strictly voice-first with zero chat bubbles or conventional messaging screens. You talk naturally with a realistic 3D companion, customize outfits, play 15 multiplayer games, and discover music matched to your mood.",
+    q: "Do I need paid API keys to use BuddyAI?",
+    a: "No. Everything deploys and runs without third-party API keys — using built-in browser speech fallback for voice, bundled 3D human models, all 15 playable games, and original in-app ambient music. Adding a server-side OPENAI_API_KEY upgrades voice to natural, ultra-low-latency OpenAI Realtime streaming.",
   },
   {
-    q: "Do I need paid API keys to try BuddyAI?",
-    a: "No. BuddyAI runs out-of-the-box using browser Web Speech API fallback, bundled realistic 3D human models, all 15 games, and live Web Audio ambient soundscapes. Adding a server-side OPENAI_API_KEY upgrades voice to ultra-low-latency OpenAI Realtime WebRTC streaming.",
+    q: "Are my API keys or passwords ever exposed?",
+    a: "Never. Any optional API keys (OpenAI, Spotify, YouTube) live strictly on the backend server. Passwords are hashed with PBKDF2-HMAC-SHA256, and login sessions use signed JWT tokens.",
   },
   {
-    q: "Does BuddyAI record or store my voice?",
-    a: "Never by default. Audio is processed only in real time during active voice sessions, with immediate mute, interrupt, and end-call controls. You can also choose whether any approved personal memory is stored.",
+    q: "How does voice privacy work?",
+    a: "BuddyAI does not record or store raw voice audio by default. Voice sessions run live in real time with immediate mute, interrupt, and end-call controls. When OpenAI Realtime is enabled server-side, audio streams securely via short-lived ephemeral session tokens.",
   },
   {
-    q: "Can I use languages like Telugu, Hindi, Tamil, or Korean?",
-    a: "Yes. BuddyAI supports automatic detection and mixed-language replies (such as Telugu + English, Hindi + English, and Tamil + English), plus Kannada, Malayalam, Korean, and Spanish — with a manual override dropdown anytime.",
+    q: "What music can actually play inside the app?",
+    a: "Tracks labeled Playable Now are original royalty-free ambient soundscapes generated live in your browser. Commercial songs are clearly labeled as external recommendations and open on Spotify or YouTube Music — BuddyAI never downloads or plays copyrighted music without authorization.",
   },
   {
-    q: "Can I actually play the commercial songs inside BuddyAI?",
-    a: "BuddyAI never downloads or reproduces copyrighted audio without authorization. Original royalty-free ambient soundscapes play live directly in-app (labeled Playable In-App), while commercial recommendations open directly on Spotify or YouTube Music.",
+    q: "Does BuddyAI pretend to be human?",
+    a: "No. BuddyAI is always transparent that your companion is artificial intelligence. It is designed to be warm, playful, funny, and supportive while staying honest about what it is.",
   },
   {
-    q: "Can I delete my memories or my entire account?",
-    a: "Yes. Visit Settings & Privacy anytime to view, edit, pause, or delete individual approved memories, or permanently delete your entire account and associated data in one click.",
+    q: "Can I control or delete my saved memories and account?",
+    a: "Yes. Memory storage is strictly opt-in. From Settings & Privacy you can view, edit, pause, or delete any saved memory — or permanently delete your entire account and data in one click.",
   },
 ];
 
 export function LandingInfoSections() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [modal, setModal] = useState<"privacy" | "terms" | null>(null);
 
   return (
     <>
@@ -58,16 +78,16 @@ export function LandingInfoSections() {
       <section id="how-it-works" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 py-20">
         <div className="text-center max-w-2xl mx-auto space-y-3 mb-12">
           <span className="inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-violet-200">
-            How BuddyAI Works
+            How It Works
           </span>
           <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
-            Three steps into your <span className="text-gradient">universe</span>.
+            Three simple steps to <span className="text-gradient">get started</span>.
           </h2>
         </div>
 
         <div className="grid gap-5 md:grid-cols-3">
           {STEPS.map((s) => (
-            <div key={s.num} className="glass-panel glass-panel-hover rounded-3xl p-7 space-y-4">
+            <div key={s.num} className="glass-panel glass-panel-hover rounded-3xl p-7 space-y-3.5">
               <span className="font-display text-4xl font-bold text-gradient">{s.num}</span>
               <h3 className="font-display text-xl font-bold">{s.title}</h3>
               <p className="text-sm text-muted leading-relaxed">{s.desc}</p>
@@ -77,12 +97,12 @@ export function LandingInfoSections() {
       </section>
 
       {/* Privacy & Safety */}
-      <section id="privacy" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 py-12">
+      <section id="privacy" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 py-10">
         <div className="grid gap-4 md:grid-cols-3">
           {[
-            { icon: ShieldCheck, title: "Always Transparent AI", desc: "Your companion always stays honest that it is artificial intelligence — never pretending to be human." },
-            { icon: Lock, title: "Server-Side Secrets & Auth", desc: "Passwords use PBKDF2-HMAC-SHA256 hashing, sessions use signed JWTs, and API keys never touch the browser." },
-            { icon: Trash2, title: "Full Data Ownership", desc: "Consent-gated memory, zero raw audio retention by default, and one-click cascading account deletion." },
+            { icon: ShieldCheck, title: "Always Honest AI", desc: "Your companion always stays transparent that it is AI — playful, supportive, and never misleading." },
+            { icon: Lock, title: "Protected by Design", desc: "Secure sign-in, encrypted password hashing, and private 6-letter codes for multiplayer rooms." },
+            { icon: Trash2, title: "You Own Your Data", desc: "Memories require your consent. Edit, pause, or permanently delete your account anytime." },
           ].map(({ icon: Icon, title, desc }) => (
             <div key={title} className="glass-panel rounded-3xl p-6 space-y-3">
               <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-500/15 text-teal-300">
@@ -95,14 +115,44 @@ export function LandingInfoSections() {
         </div>
       </section>
 
+      {/* Separate Developer Technology Section */}
+      <section id="technology" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 py-16">
+        <div className="glass-panel rounded-[2rem] p-7 sm:p-10 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
+                <Code2 className="h-3.5 w-3.5 text-teal-300" /> For Developers
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold">Under the hood</h2>
+            </div>
+            <a
+              href="https://github.com/JAHNAVI-CHINTAM/BuddyAI"
+              target="_blank"
+              rel="noreferrer"
+              className="btn-ghost rounded-full px-4 py-2 text-xs font-semibold"
+            >
+              View Source on GitHub →
+            </a>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {TECH_STACK.map((t) => (
+              <div key={t.name} className="rounded-2xl bg-white/[0.03] border border-white/10 p-4">
+                <p className="text-sm font-bold text-foreground">{t.name}</p>
+                <p className="text-xs text-muted mt-1">{t.role}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* FAQs */}
-      <section id="faq" className="scroll-mt-28 mx-auto max-w-4xl px-4 sm:px-6 py-20">
+      <section id="faq" className="scroll-mt-28 mx-auto max-w-4xl px-4 sm:px-6 py-16">
         <div className="text-center space-y-3 mb-10">
           <span className="inline-flex items-center gap-2 rounded-full border border-teal-300/25 bg-teal-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-300">
-            FAQ
+            FAQs
           </span>
           <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-            Frequently asked questions
+            Good to know before you start
           </h2>
         </div>
 
@@ -130,20 +180,16 @@ export function LandingInfoSections() {
         </div>
       </section>
 
-      {/* Final Enter Universe CTA */}
+      {/* Final CTA */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 pb-20">
         <div className="relative overflow-hidden glass-panel rounded-[2.5rem] px-6 py-16 sm:px-14 text-center space-y-6">
           <div className="pointer-events-none absolute -top-20 left-1/3 h-64 w-64 rounded-full bg-violet-600/25 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 right-1/3 h-64 w-64 rounded-full bg-teal-400/20 blur-3xl" />
-          <span className="relative inline-flex items-center gap-2 rounded-full border border-violet-300/25 bg-violet-500/10 px-4 py-1.5 text-xs font-semibold text-violet-200">
-            <Sparkles className="h-3.5 w-3.5 text-teal-300" />
-            Ready to step inside?
-          </span>
           <h2 className="relative font-display text-4xl sm:text-6xl font-bold tracking-tight">
-            Enter your <span className="text-gradient">BuddyAI</span> universe.
+            Ready to enter <span className="text-gradient">BuddyAI</span>?
           </h2>
           <p className="relative text-sm sm:text-base text-muted max-w-xl mx-auto">
-            Create your realistic avatar, name your companion, and start a natural voice conversation in seconds.
+            Create your character, meet Nova, and explore a warmer, more playful AI universe.
           </p>
           <div className="relative flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link href="/onboarding" className="btn-primary inline-flex items-center gap-2 rounded-full px-8 py-4 text-sm font-bold">
@@ -156,7 +202,7 @@ export function LandingInfoSections() {
         </div>
       </section>
 
-      {/* Rich Footer */}
+      {/* Polished Footer */}
       <footer className="border-t border-white/10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 text-xs">
           <div className="space-y-3">
@@ -169,44 +215,80 @@ export function LandingInfoSections() {
               </span>
             </div>
             <p className="text-muted leading-relaxed">
-              An immersive voice-first AI companion universe built with transparency, creativity, and privacy.
+              A living voice-first AI companion universe — realistic 3D characters, fashion, games, and mood music.
             </p>
           </div>
 
           <div className="space-y-2">
-            <p className="font-bold uppercase tracking-wider text-foreground/80">Explore</p>
+            <p className="font-bold uppercase tracking-wider text-foreground/80">Product</p>
             <div className="flex flex-col gap-1.5 text-muted">
-              <Link href="/home" className="hover:text-foreground">Dashboard (/home)</Link>
+              <Link href="/home" className="hover:text-foreground">Dashboard</Link>
               <Link href="/voice" className="hover:text-foreground">Voice Companion</Link>
+              <Link href="/studio/wardrobe" className="hover:text-foreground">Fashion Studio</Link>
               <Link href="/games" className="hover:text-foreground">Games Lounge</Link>
               <Link href="/music" className="hover:text-foreground">Music Lounge</Link>
             </div>
           </div>
 
           <div className="space-y-2">
-            <p className="font-bold uppercase tracking-wider text-foreground/80">Studio</p>
-            <div className="flex flex-col gap-1.5 text-muted">
-              <Link href="/studio/avatar" className="hover:text-foreground">My Avatar Creator</Link>
-              <Link href="/studio/buddy" className="hover:text-foreground">My Buddy Creator</Link>
-              <Link href="/studio/wardrobe" className="hover:text-foreground">Fashion Wardrobe</Link>
-              <Link href="/studio/designer" className="hover:text-foreground">Custom Outfit Designer</Link>
+            <p className="font-bold uppercase tracking-wider text-foreground/80">Legal &amp; Safety</p>
+            <div className="flex flex-col items-start gap-1.5 text-muted">
+              <button onClick={() => setModal("privacy")} className="hover:text-foreground">Privacy Policy</button>
+              <button onClick={() => setModal("terms")} className="hover:text-foreground">Terms of Service</button>
+              <Link href="/settings" className="hover:text-foreground">Manage Memories &amp; Data</Link>
+              <a href="#faq" className="hover:text-foreground">FAQs</a>
             </div>
           </div>
 
           <div className="space-y-2">
-            <p className="font-bold uppercase tracking-wider text-foreground/80">Account &amp; Safety</p>
+            <p className="font-bold uppercase tracking-wider text-foreground/80">Contact &amp; Social</p>
             <div className="flex flex-col gap-1.5 text-muted">
-              <Link href="/auth" className="hover:text-foreground">Sign In / Register</Link>
-              <Link href="/onboarding" className="hover:text-foreground">Onboarding</Link>
-              <Link href="/settings" className="hover:text-foreground">Privacy &amp; Memory</Link>
-              <a href="#faq" className="hover:text-foreground">FAQs</a>
+              <a href="https://github.com/JAHNAVI-CHINTAM/BuddyAI" target="_blank" rel="noreferrer" className="hover:text-foreground">
+                GitHub — JAHNAVI-CHINTAM/BuddyAI
+              </a>
+              <a href="https://github.com/JAHNAVI-CHINTAM/BuddyAI/issues" target="_blank" rel="noreferrer" className="hover:text-foreground">
+                Report an Issue / Contact
+              </a>
+              <span className="text-[11px] text-muted/80">Social profiles coming soon</span>
             </div>
           </div>
         </div>
         <div className="border-t border-white/5 py-5 text-center text-[11px] text-muted">
-          BuddyAI • Always transparent artificial intelligence • Consent-based memory • Zero raw voice storage by default
+          © {new Date().getFullYear()} BuddyAI • Always transparent AI • Built with privacy &amp; consent first
         </div>
       </footer>
+
+      {/* Privacy Policy / Terms Modal */}
+      {modal && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setModal(null)}>
+          <div className="glass-panel max-w-lg w-full rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-2xl font-bold">
+                {modal === "privacy" ? "Privacy Policy" : "Terms of Service"}
+              </h3>
+              <button onClick={() => setModal(null)} aria-label="Close dialog" className="rounded-full p-2 hover:bg-white/10">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {modal === "privacy" ? (
+              <div className="space-y-2.5 text-xs sm:text-sm text-muted leading-relaxed">
+                <p>BuddyAI collects only the account details you provide (email, username, preferred names) and personalization settings you choose.</p>
+                <p>Raw voice recordings are not stored by default. Approved memories are saved only when you explicitly opt in and can be edited, paused, or deleted inside Settings.</p>
+                <p>When optional third-party providers (such as OpenAI Realtime) are enabled server-side, live audio is processed in real time to generate responses.</p>
+              </div>
+            ) : (
+              <div className="space-y-2.5 text-xs sm:text-sm text-muted leading-relaxed">
+                <p>BuddyAI provides an AI companion experience for entertainment, creativity, games, and music discovery. Your companion is artificial intelligence — not a human or licensed professional.</p>
+                <p>Use respectful language when naming characters, joining rooms, or uploading inspiration images. Bundled sample 3D models are licensed for non-commercial demo use.</p>
+                <p>External music links open authorized services (Spotify, YouTube Music); BuddyAI never distributes copyrighted audio without permission.</p>
+              </div>
+            )}
+            <button onClick={() => setModal(null)} className="btn-primary rounded-full px-5 py-2 text-xs font-bold">
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

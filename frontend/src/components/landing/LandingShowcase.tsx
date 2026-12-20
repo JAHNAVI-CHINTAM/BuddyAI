@@ -4,365 +4,405 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
-  Brain,
-  Check,
   Gamepad2,
   Globe2,
   Mic,
   Music2,
-  Palette,
   Pause,
   Play,
   Scissors,
-  ShieldCheck,
   Sparkles,
-  Users,
+  User,
 } from "lucide-react";
-import { HumanAvatarViewer } from "@/components/avatar3d/HumanAvatarViewer";
+import { LazyAvatarStage } from "@/components/avatar3d/LazyAvatarStage";
 import { useApp } from "@/lib/app-context";
-import { LOCAL_CLOTHING_CATALOG } from "@/lib/fashion-catalog";
 import { LOCAL_MUSIC_TRACKS, MOODS } from "@/lib/music-catalog";
 
-const ALL_15_GAMES = [
-  { id: "connect-four", name: "Connect Four", tag: "Board", emoji: "🔴" },
-  { id: "tic-tac-toe", name: "Tic-Tac-Toe", tag: "Board", emoji: "❌" },
-  { id: "chess", name: "Chess", tag: "Board", emoji: "♟️" },
-  { id: "ludo", name: "Ludo Star Race", tag: "Board", emoji: "🎲" },
-  { id: "battleship", name: "Battleship Radar", tag: "Board", emoji: "🚢" },
-  { id: "colorcard", name: "ColorCard", tag: "Card", emoji: "🃏" },
-  { id: "memory-match", name: "Memory Match", tag: "Party", emoji: "🧠" },
-  { id: "trivia", name: "Trivia Battles", tag: "Quiz", emoji: "🏆" },
-  { id: "would-you-rather", name: "Would You Rather", tag: "Party", emoji: "🤔" },
-  { id: "truth-or-dare", name: "Truth or Dare", tag: "Party", emoji: "🔥" },
-  { id: "word-chain", name: "Word Chain", tag: "Word", emoji: "🔤" },
-  { id: "word-scramble", name: "Word Scramble", tag: "Word", emoji: "🔀" },
-  { id: "riddles", name: "Riddles", tag: "Puzzle", emoji: "💡" },
-  { id: "rock-paper-scissors", name: "Rock Paper Scissors", tag: "Casual", emoji: "✂️" },
-  { id: "reaction", name: "Reaction Challenge", tag: "Casual", emoji: "⚡" },
+/* Illustrated fashion silhouette cards (Indian & Western) for rich visual previews */
+const FASHION_SHOWCASE = [
+  {
+    name: "Royal Kanchipuram Saree",
+    style: "Indian Traditional",
+    palette: ["#881337", "#d97706", "#fef3c7"],
+    motif: "saree",
+    category: "indian",
+  },
+  {
+    name: "Zardozi Mirror Lehenga",
+    style: "Festive Couture",
+    palette: ["#581c87", "#fbbf24", "#e9d5ff"],
+    motif: "lehenga",
+    category: "indian",
+  },
+  {
+    name: "Lucknowi Chikankari Kurti",
+    style: "Minimalist Ethnic",
+    palette: ["#0f766e", "#f0fdfa", "#99f6e4"],
+    motif: "kurti",
+    category: "indian",
+  },
+  {
+    name: "Midnight Velvet Gown",
+    style: "Evening Luxury",
+    palette: ["#312e81", "#c4b5fd", "#2dd4bf"],
+    motif: "gown",
+    category: "western",
+  },
+  {
+    name: "Seoul Tailored Blazer Set",
+    style: "Korean-Inspired",
+    palette: ["#1e1b4b", "#94a3b8", "#f8fafc"],
+    motif: "blazer",
+    category: "western",
+  },
+  {
+    name: "Cloud Streetwear Hoodie",
+    style: "Streetwear",
+    palette: ["#4c1d95", "#2dd4bf", "#f5f3ff"],
+    motif: "hoodie",
+    category: "western",
+  },
+];
+
+const FEATURED_GAMES = [
+  { id: "connect-four", name: "Connect Four", emoji: "🔴", grad: "from-violet-600/80 to-purple-950/90" },
+  { id: "tic-tac-toe", name: "Tic-Tac-Toe", emoji: "❌", grad: "from-indigo-600/80 to-violet-950/90" },
+  { id: "chess", name: "Chess", emoji: "♟️", grad: "from-slate-700/85 to-violet-950/90" },
+  { id: "ludo", name: "Ludo Star Race", emoji: "🎲", grad: "from-teal-600/80 to-indigo-950/90" },
+  { id: "colorcard", name: "ColorCard", emoji: "🃏", grad: "from-purple-600/80 to-teal-800/90" },
+  { id: "memory-match", name: "Memory Match", emoji: "🧠", grad: "from-fuchsia-700/80 to-indigo-950/90" },
+  { id: "trivia", name: "Trivia Battles", emoji: "🏆", grad: "from-violet-700/80 to-cyan-900/90" },
+  { id: "word-chain", name: "Word Chain", emoji: "🔤", grad: "from-teal-700/80 to-violet-950/90" },
 ];
 
 const LANG_SAMPLES = [
-  { code: "en", name: "English", sample: "Hey! Ready to unwind, pick an outfit, or play a quick round?", tag: "Natural voice" },
-  { code: "te", name: "Telugu + English", sample: "Ela unnav mama? Ee roju peaceful Telugu songs vinadama?", tag: "Code-switching" },
-  { code: "hi", name: "Hindi + English", sample: "Arre yaar, aaj kya vibe hai — game khelein ya music sunein?", tag: "Code-switching" },
-  { code: "ta", name: "Tamil + English", sample: "Machan epdi iruka? Chill vibes venuma illa trivia battle ah?", tag: "Code-switching" },
-  { code: "kn", name: "Kannada", sample: "Hegiddiya macha? Ivatthu enu special plan ide?", tag: "Natural voice" },
-  { code: "ml", name: "Malayalam", sample: "Sukhamano machane? Nalla soothing playlist idatte?", tag: "Natural voice" },
-  { code: "ko", name: "Korean", sample: "Annyeong! 오늘 기분 어때요? Feel like K-inspired fashion?", tag: "Mixed supported" },
-  { code: "es", name: "Spanish", sample: "¡Hola! Qué buena vibra hoy — ¿música o una partida?", tag: "Natural voice" },
+  { name: "English", sample: "Hey! Want to talk about your day, style an outfit, or play a quick game?" },
+  { name: "Telugu + English", sample: "Ela unnav mama? Ee roju peaceful Telugu songs vinadama?" },
+  { name: "Hindi + English", sample: "Arre yaar, aaj kya vibe hai — game khelein ya music sunein?" },
+  { name: "Tamil + English", sample: "Machan epdi iruka? Chill vibes venuma illa trivia battle ah?" },
+  { name: "Korean", sample: "Annyeong! 오늘 기분 어때요? Want to try a cozy K-style look?" },
+  { name: "Spanish", sample: "¡Hola! Qué buena vibra hoy — ¿música o una partida?" },
 ];
 
-const QUICK_HAIR = [
-  { label: "Ash → Teal", root: "#ccc8bc", tip: "#4a9e9b" },
-  { label: "Lavender", root: "#b8a8e8", tip: "#6d28d9" },
-  { label: "Espresso", root: "#2f1e14", tip: "#6f4e37" },
-  { label: "Rose Gold", root: "#e7b9a8", tip: "#db2777" },
-];
+function GarmentSilhouette({ motif, palette }: { motif: string; palette: string[] }) {
+  const [c1, c2, c3] = palette;
+  return (
+    <svg viewBox="0 0 160 140" className="w-28 h-28 drop-shadow-xl" aria-hidden="true">
+      <defs>
+        <linearGradient id={`g-${motif}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={c1} />
+          <stop offset="100%" stopColor={c2} />
+        </linearGradient>
+      </defs>
+      {motif === "saree" && (
+        <g>
+          <path d="M58 24 L102 24 L112 52 L98 124 L48 124 L56 54 Z" fill={`url(#g-${motif})`} stroke={c3} strokeWidth="2" />
+          <path d="M56 26 L108 82 L94 94 L46 44 Z" fill={c2} opacity="0.9" />
+          <line x1="50" y1="114" x2="100" y2="114" stroke={c3} strokeWidth="4" />
+        </g>
+      )}
+      {motif === "lehenga" && (
+        <g>
+          <path d="M62 24 L98 24 L96 48 L64 48 Z" fill={c1} stroke={c2} strokeWidth="2" />
+          <path d="M64 56 L96 56 L124 126 L36 126 Z" fill={`url(#g-${motif})`} stroke={c3} strokeWidth="2" />
+          <path d="M40 116 Q80 106 120 116" stroke={c2} strokeWidth="4" fill="none" />
+        </g>
+      )}
+      {motif === "kurti" && (
+        <g>
+          <path d="M60 22 L100 22 L120 50 L108 58 L98 44 L104 120 L56 120 L62 44 L52 58 L40 50 Z" fill={`url(#g-${motif})`} stroke={c3} strokeWidth="2" />
+          <line x1="80" y1="28" x2="80" y2="62" stroke={c3} strokeWidth="3" strokeDasharray="3 3" />
+        </g>
+      )}
+      {motif === "gown" && (
+        <g>
+          <path d="M64 26 L96 26 L94 56 L122 126 L38 126 L66 56 Z" fill={`url(#g-${motif})`} stroke={c3} strokeWidth="1.5" />
+          <path d="M64 56 Q80 62 96 56" stroke={c3} strokeWidth="2" fill="none" />
+        </g>
+      )}
+      {motif === "blazer" && (
+        <g>
+          <path d="M54 24 L106 24 L124 56 L112 62 L102 44 L104 114 L56 114 L58 44 L48 62 L36 56 Z" fill={`url(#g-${motif})`} stroke={c3} strokeWidth="1.5" />
+          <path d="M68 24 L80 66 L92 24" fill={c3} opacity="0.85" />
+        </g>
+      )}
+      {motif === "hoodie" && (
+        <g>
+          <path d="M62 20 Q80 8 98 20 L124 50 L110 62 L98 46 L98 112 L62 112 L62 46 L50 62 L36 50 Z" fill={`url(#g-${motif})`} stroke={c3} strokeWidth="2" />
+          <rect x="67" y="76" width="26" height="18" rx="6" fill={c1} opacity="0.55" />
+        </g>
+      )}
+    </svg>
+  );
+}
 
 export function LandingShowcase() {
-  const { avatar, buddy, updateAvatar, music, playTrack, togglePlayPause } = useApp();
+  const { avatar, buddy, music, playTrack, togglePlayPause } = useApp();
+  const [fashionFilter, setFashionFilter] = useState<"all" | "indian" | "western">("all");
   const [voiceMode, setVoiceMode] = useState<"listening" | "thinking" | "speaking">("speaking");
-  const [fashionCat, setFashionCat] = useState<string>("indian");
   const [langIdx, setLangIdx] = useState(1);
-  const [demoConsent, setDemoConsent] = useState(true);
 
-  const fashionItems = useMemo(
-    () =>
-      LOCAL_CLOTHING_CATALOG.filter((i) => fashionCat === "all" || i.category === fashionCat).slice(0, 6),
-    [fashionCat]
+  const visibleFashion = useMemo(
+    () => FASHION_SHOWCASE.filter((item) => fashionFilter === "all" || item.category === fashionFilter),
+    [fashionFilter]
   );
 
-  const synthTracks = useMemo(() => LOCAL_MUSIC_TRACKS.filter((t) => t.playable_in_app), []);
-  const externalTracks = useMemo(() => LOCAL_MUSIC_TRACKS.filter((t) => !t.playable_in_app).slice(0, 3), []);
+  const synthTracks = useMemo(() => LOCAL_MUSIC_TRACKS.filter((t) => t.playable_in_app).slice(0, 3), []);
 
   return (
-    <div className="space-y-24 sm:space-y-32 pb-20">
-      {/* 1. VOICE-ONLY AI COMPANION */}
+    <div className="space-y-24 sm:space-y-28 pb-16">
+      {/* 1. SEPARATE VISUAL PREVIEWS: MY AVATAR & MY BUDDY */}
+      <section id="characters" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 space-y-8">
+        <div className="text-center max-w-2xl mx-auto space-y-3">
+          <Badge icon={Sparkles} text="Two Realistic Characters" />
+          <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
+            Style <span className="text-gradient">My Avatar</span> &amp; <span className="text-gradient">My Buddy</span>.
+          </h2>
+          <p className="text-sm sm:text-base text-muted">
+            Two separate realistic humans — rotate them 360°, change their hair color, skin glow,
+            eyes, expressions, and accessories anytime.
+          </p>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* My Avatar Card */}
+          <div className="glass-panel glass-panel-hover rounded-[2rem] p-5 space-y-4">
+            <LazyAvatarStage character={avatar} cameraView="face" heightClass="h-[340px] sm:h-[380px]" showControls label="Scroll to preview My Avatar in 3D" />
+            <div className="flex items-center justify-between gap-3 px-1">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
+                  <User className="h-3.5 w-3.5" /> My Avatar
+                </p>
+                <h3 className="font-display text-2xl font-bold">{avatar.name}</h3>
+                <p className="text-xs text-muted">Your personal look, hair, eyes &amp; saved outfits.</p>
+              </div>
+              <Link href="/studio/avatar" className="btn-primary shrink-0 rounded-full px-5 py-2.5 text-xs font-bold">
+                Customize →
+              </Link>
+            </div>
+          </div>
+
+          {/* My Buddy Card */}
+          <div className="glass-panel glass-panel-hover rounded-[2rem] p-5 space-y-4">
+            <LazyAvatarStage character={buddy} cameraView="face" heightClass="h-[340px] sm:h-[380px]" showControls label="Scroll to preview My Buddy in 3D" />
+            <div className="flex items-center justify-between gap-3 px-1">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-teal-300 flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5" /> My Buddy (AI)
+                </p>
+                <h3 className="font-display text-2xl font-bold">{buddy.name}</h3>
+                <p className="text-xs text-muted">Your caring, playful AI best friend — rename anytime.</p>
+              </div>
+              <Link href="/studio/buddy" className="btn-ghost shrink-0 rounded-full px-5 py-2.5 text-xs font-bold">
+                Customize →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. FASHION STUDIO (INDIAN & WESTERN ILLUSTRATED PREVIEWS) */}
+      <section id="fashion" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 space-y-7">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-2.5 max-w-xl">
+            <Badge icon={Scissors} text="Fashion Studio" />
+            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
+              Indian heritage meets <span className="text-gradient">modern style</span>.
+            </h2>
+            <p className="text-sm text-muted">
+              Explore sarees, lehengas, kurtis, blazers, gowns, and streetwear — recolor, choose fabrics,
+              and save your favourite outfits.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(["all", "indian", "western"] as const).map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setFashionFilter(cat)}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition ${
+                  fashionFilter === cat
+                    ? "bg-gradient-to-r from-violet-600 to-teal-500 text-white"
+                    : "glass-panel text-muted hover:text-foreground"
+                }`}
+              >
+                {cat === "all" ? "All Styles" : cat === "indian" ? "Indian Fashion" : "Western Fashion"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleFashion.map((item) => (
+            <Link
+              key={item.name}
+              href="/studio/wardrobe"
+              className="group glass-panel glass-panel-hover rounded-3xl overflow-hidden flex flex-col"
+            >
+              <div
+                className="h-44 flex items-center justify-center relative"
+                style={{ background: `radial-gradient(circle at 50% 45%, ${item.palette[0]}55, #141126 78%)` }}
+              >
+                <div className="transition-transform duration-300 group-hover:scale-105">
+                  <GarmentSilhouette motif={item.motif} palette={item.palette} />
+                </div>
+                <div className="absolute bottom-3 left-3 flex gap-1.5">
+                  {item.palette.map((hex) => (
+                    <span key={hex} className="h-4 w-4 rounded-full border border-white/30 shadow-sm" style={{ backgroundColor: hex }} />
+                  ))}
+                </div>
+                <span className="absolute top-3 right-3 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold text-white/90 capitalize backdrop-blur-sm">
+                  {item.category}
+                </span>
+              </div>
+              <div className="p-4 flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-base font-bold">{item.name}</h3>
+                  <p className="text-[11px] text-muted">{item.style}</p>
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-muted group-hover:text-teal-300 transition" />
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <Link href="/studio/wardrobe" className="btn-primary rounded-full px-6 py-2.5 text-xs font-bold">
+            Open Fashion Wardrobe
+          </Link>
+          <Link href="/studio/designer" className="btn-ghost rounded-full px-6 py-2.5 text-xs font-semibold">
+            Try Custom Outfit Designer
+          </Link>
+        </div>
+      </section>
+
+      {/* 3. VOICE-ONLY COMPANION & MULTILINGUAL DEMO */}
       <section id="voice" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="glass-panel rounded-[2.5rem] p-7 sm:p-12 grid gap-10 lg:grid-cols-12 items-center relative overflow-hidden">
-          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-violet-600/20 blur-3xl" />
-          <div className="lg:col-span-6 space-y-5 relative">
-            <Eyebrow icon={Mic} text="01 • Voice-Only AI Companion" />
-            <h2 className="font-display text-3xl sm:text-5xl font-bold leading-tight tracking-tight">
-              No chat bubbles. Just real <span className="text-gradient">voice conversations</span>.
+        <div className="glass-panel rounded-[2.5rem] p-7 sm:p-12 grid gap-10 lg:grid-cols-12 items-center">
+          <div className="lg:col-span-6 space-y-5">
+            <Badge icon={Mic} text="Voice-First • Multilingual" />
+            <h2 className="font-display text-3xl sm:text-5xl font-bold leading-tight">
+              Talk naturally, in <span className="text-gradient">your language</span>.
             </h2>
             <p className="text-sm sm:text-base text-muted leading-relaxed">
-              Talk naturally with {buddy.name} using low-latency WebRTC voice (OpenAI Realtime when configured server-side,
-              with built-in browser Web Speech fallback). Mute, interrupt mid-sentence, reconnect, and switch voices anytime.
+              No text chat boxes. Just press talk and chat like a best friend in English, Telugu,
+              Hindi, Tamil, Kannada, Malayalam, Korean, or Spanish — even mixed together.
             </p>
-            <div className="flex flex-wrap gap-2 pt-1">
+            <div className="flex flex-wrap gap-1.5">
+              {LANG_SAMPLES.map((l, i) => (
+                <button
+                  key={l.name}
+                  onClick={() => setLangIdx(i)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    langIdx === i ? "bg-gradient-to-r from-violet-600 to-teal-500 text-white" : "btn-ghost text-muted hover:text-foreground"
+                  }`}
+                >
+                  {l.name}
+                </button>
+              ))}
+            </div>
+            <div className="rounded-2xl bg-black/35 border border-violet-300/15 px-5 py-4">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-teal-300 mb-1 flex items-center gap-1">
+                <Globe2 className="h-3 w-3" /> Example spoken greeting
+              </p>
+              <p className="font-display text-lg font-bold">&ldquo;{LANG_SAMPLES[langIdx].sample}&rdquo;</p>
+            </div>
+            <Link href="/voice" className="btn-primary inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold">
+              <Mic className="h-4 w-4" /> Talk to {buddy.name}
+            </Link>
+          </div>
+
+          <div className="lg:col-span-6 rounded-3xl bg-black/35 border border-violet-300/15 p-8 flex flex-col items-center gap-6">
+            <div className="flex items-end justify-center gap-1.5 h-28 w-full">
+              {Array.from({ length: 19 }).map((_, i) => {
+                const h =
+                  voiceMode === "speaking"
+                    ? 0.35 + Math.abs(Math.sin(i * 0.7)) * 0.65
+                    : voiceMode === "listening"
+                    ? 0.25 + Math.abs(Math.cos(i * 0.8)) * 0.45
+                    : 0.2;
+                return (
+                  <span
+                    key={i}
+                    className={`w-1.5 rounded-full voice-bar ${
+                      voiceMode === "speaking"
+                        ? "bg-gradient-to-t from-violet-500 to-teal-300"
+                        : voiceMode === "listening"
+                        ? "bg-gradient-to-t from-teal-400 to-violet-300"
+                        : "bg-violet-400/75"
+                    }`}
+                    style={{ height: `${Math.round(h * 96)}px`, animationDelay: `${i * 0.06}s` }}
+                  />
+                );
+              })}
+            </div>
+            <div className="flex gap-2">
               {(["listening", "thinking", "speaking"] as const).map((m) => (
                 <button
                   key={m}
                   onClick={() => setVoiceMode(m)}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold capitalize transition ${
-                    voiceMode === m
-                      ? "bg-gradient-to-r from-violet-600 to-teal-500 text-white"
-                      : "btn-ghost text-muted hover:text-foreground"
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition ${
+                    voiceMode === m ? "bg-violet-600 text-white" : "bg-white/10 text-muted hover:text-white"
                   }`}
                 >
                   {m}
                 </button>
               ))}
             </div>
-            <Link href="/voice" className="btn-primary inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold">
-              Launch Voice Companion <ArrowUpRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="lg:col-span-6 flex flex-col items-center gap-5 relative">
-            <div className="w-full max-w-md rounded-3xl bg-black/35 border border-violet-300/15 p-8 flex flex-col items-center gap-5">
-              <div className="flex items-end justify-center gap-1.5 h-24 w-full">
-                {Array.from({ length: 21 }).map((_, i) => {
-                  const base =
-                    voiceMode === "speaking"
-                      ? 0.35 + Math.abs(Math.sin(i * 0.65)) * 0.65
-                      : voiceMode === "listening"
-                      ? 0.28 + Math.abs(Math.cos(i * 0.8)) * 0.45
-                      : 0.22;
-                  return (
-                    <span
-                      key={i}
-                      className={`w-1.5 rounded-full voice-bar ${
-                        voiceMode === "speaking"
-                          ? "bg-gradient-to-t from-violet-500 to-teal-300"
-                          : voiceMode === "listening"
-                          ? "bg-gradient-to-t from-teal-400 to-violet-300"
-                          : "bg-violet-400/70"
-                      }`}
-                      style={{ height: `${Math.round(base * 88)}px`, animationDelay: `${i * 0.06}s` }}
-                    />
-                  );
-                })}
-              </div>
-              <div className="flex flex-wrap justify-center gap-2 text-[11px] font-semibold">
-                <span className="rounded-full bg-teal-500/15 border border-teal-400/30 px-3 py-1 text-teal-300 capitalize">
-                  State: {voiceMode}
-                </span>
-                <span className="rounded-full bg-violet-500/15 border border-violet-400/30 px-3 py-1 text-violet-300">
-                  Barge-in interrupt supported
-                </span>
-                <span className="rounded-full bg-white/5 border border-white/10 px-3 py-1 text-muted">
-                  Zero raw audio saved
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. REALISTIC MY AVATAR & MY BUDDY */}
-      <section id="characters" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 space-y-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-3 max-w-2xl">
-            <Eyebrow icon={Users} text="02 • Dual Realistic 3D Humans" />
-            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
-              Meet <span className="text-gradient">My Avatar</span> &amp; <span className="text-gradient">My Buddy</span>.
-            </h2>
-            <p className="text-sm sm:text-base text-muted">
-              Two independent rigged 3D human characters with ARKit facial blendshapes, blinking, breathing,
-              real-time voice lip-sync, and studio IBL lighting — never cartoons or flat cutouts.
+            <p className="text-[11px] text-muted text-center">
+              Includes mute, interrupt mid-sentence, reconnect, and zero raw voice recording storage.
             </p>
           </div>
-          <div className="flex gap-2">
-            <Link href="/studio/avatar" className="btn-ghost rounded-full px-5 py-2.5 text-xs font-semibold">
-              Edit My Avatar
-            </Link>
-            <Link href="/studio/buddy" className="btn-primary rounded-full px-5 py-2.5 text-xs font-semibold">
-              Edit My Buddy
-            </Link>
-          </div>
-        </div>
-
-        <HumanAvatarViewer
-          character={avatar}
-          buddyCharacter={buddy}
-          cameraView="full"
-          heightClass="h-[460px] sm:h-[540px]"
-          showControls
-        />
-      </section>
-
-      {/* 3. AVATAR CUSTOMIZATION STUDIO */}
-      <section id="studio" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid gap-8 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-5 space-y-5">
-            <Eyebrow icon={Palette} text="03 • Avatar Customization Studio" />
-            <h2 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
-              Every detail live on your real <span className="text-gradient">3D character</span>.
-            </h2>
-            <p className="text-sm text-muted leading-relaxed">
-              Tune skin glow, rosy warmth, dark brown to violet eye colors, ash-silver to teal ombre hair shaders,
-              ARKit facial shaping, body proportions, eyewear, headphones, and save multiple appearances.
-            </p>
-
-            <div className="glass-panel rounded-3xl p-5 space-y-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted">
-                Test Live Hair Ombre on Hero Avatar
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {QUICK_HAIR.map((h) => {
-                  const active = avatar.studio_tweaks?.hairTint === h.root && avatar.studio_tweaks?.hairTipTint === h.tip;
-                  return (
-                    <button
-                      key={h.label}
-                      onClick={() =>
-                        updateAvatar({
-                          studio_tweaks: { hairTint: h.root, hairTipTint: h.tip, hairOmbreStrength: 0.92 },
-                        })
-                      }
-                      className={`flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-xs font-semibold transition ${
-                        active ? "border-teal-400 bg-teal-500/15 text-teal-200" : "border-white/10 bg-white/[0.04] hover:border-white/25"
-                      }`}
-                    >
-                      <span className="h-5 w-5 rounded-full border border-white/25 shrink-0" style={{ background: `linear-gradient(135deg, ${h.root}, ${h.tip})` }} />
-                      {h.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <Link href="/studio/avatar" className="btn-primary w-full inline-flex items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold">
-                Open Full Avatar Studio <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-
-          <div className="lg:col-span-7 grid sm:grid-cols-2 gap-4">
-            {[
-              { title: "Skin & Korean Glow", desc: "Fair porcelain through deep rich tones, satin roughness glow, subtle rosy cheek warmth, lash darkness & teeth brightness." },
-              { title: "ARKit Face Shaping", desc: "Face width, gentle smile, cheek fullness, jaw projection, brow lift & arch, lip pout, and nose scrunch." },
-              { title: "3D Ombre Hair Shader", desc: "Local-space GLSL root-to-tip gradients preserving individual hair strand alpha, normal maps, and silky shine from every angle." },
-              { title: "Save Multiple Looks", desc: "Switch between Avaturn, AvatarSDK, Brunette, or upload your own CC4 / Blender / Avaturn .glb rig anytime." },
-            ].map((card) => (
-              <div key={card.title} className="glass-panel glass-panel-hover rounded-3xl p-6 space-y-2.5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-violet-500/20 text-teal-300">
-                  <Sparkles className="h-4 w-4" />
-                </span>
-                <h3 className="font-display text-lg font-bold">{card.title}</h3>
-                <p className="text-xs text-muted leading-relaxed">{card.desc}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
-      {/* 4. FASHION WARDROBE & CUSTOM OUTFIT DESIGNER */}
-      <section id="fashion" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 space-y-7">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-3 max-w-2xl">
-            <Eyebrow icon={Scissors} text="04 • Fashion Wardrobe & Custom Designer" />
-            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
-              From Kanchipuram sarees to <span className="text-gradient">Seoul streetwear</span>.
-            </h2>
-            <p className="text-sm text-muted">
-              Real catalog preview from our seeded wardrobe — 25 fashion aesthetics, Indian &amp; western clothing,
-              custom colors, 9 patterns, 11 fabrics, embroidery trims, and saved outfits.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Link href="/studio/wardrobe" className="btn-ghost rounded-full px-5 py-2.5 text-xs font-semibold">
-              Browse Wardrobe
-            </Link>
-            <Link href="/studio/designer" className="btn-primary rounded-full px-5 py-2.5 text-xs font-semibold">
-              Outfit Designer
-            </Link>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            ["indian", "Indian Fashion"],
-            ["tops", "Tops"],
-            ["dresses", "Dresses & Gowns"],
-            ["outerwear", "Outerwear"],
-            ["footwear", "Footwear"],
-          ].map(([slug, label]) => (
-            <button
-              key={slug}
-              onClick={() => setFashionCat(slug)}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                fashionCat === slug
-                  ? "bg-gradient-to-r from-violet-600 to-teal-500 text-white"
-                  : "glass-panel text-muted hover:text-foreground"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {fashionItems.map((item) => (
-            <Link
-              key={item.slug}
-              href="/studio/wardrobe"
-              className="glass-panel glass-panel-hover rounded-3xl p-4 space-y-3"
-            >
-              <div
-                className="h-28 rounded-2xl p-3 flex items-end justify-between"
-                style={{
-                  background: `linear-gradient(135deg, ${item.default_color}, ${item.secondary_color || item.default_color})`,
-                }}
-              >
-                <span className="rounded-full bg-black/50 px-2.5 py-0.5 text-[10px] font-semibold text-white capitalize backdrop-blur-sm">
-                  {item.fabric} • {item.pattern}
-                </span>
-              </div>
-              <div>
-                <h3 className="font-display text-base font-bold">{item.name}</h3>
-                <p className="text-[11px] text-muted capitalize">{item.aesthetic} • {item.sub_type}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 5. 15 PLAYABLE GAMES */}
+      {/* 4. GAMES LOUNGE PREVIEW */}
       <section id="games" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 space-y-7">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-3 max-w-2xl">
-            <Eyebrow icon={Gamepad2} text="05 • 15 Playable Games" />
+          <div className="space-y-2.5 max-w-xl">
+            <Badge icon={Gamepad2} text="Games Lounge • 15 Games" />
             <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
-              Play vs <span className="text-gradient">{buddy.name}</span>, locally, or online.
+              Play solo, side-by-side, or <span className="text-gradient">with friends</span>.
             </h2>
             <p className="text-sm text-muted">
-              Click any game below to launch the real playable board — with private 6-letter room codes,
-              scores, rank tiers, achievements, and match history.
+              Challenge {buddy.name}, pass the phone locally, or share a private 6-letter room code.
+              Earn scores, unlock achievements, and track your match history.
             </p>
           </div>
           <Link href="/games" className="btn-primary rounded-full px-6 py-2.5 text-xs font-bold self-start">
-            Open Games Lounge →
+            See All 15 Games →
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {ALL_15_GAMES.map((g) => (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          {FEATURED_GAMES.map((g) => (
             <Link
               key={g.id}
               href={`/games/${g.id}`}
-              className="glass-panel glass-panel-hover rounded-2xl p-4 flex flex-col justify-between gap-3"
+              className="group glass-panel glass-panel-hover rounded-3xl overflow-hidden"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-2xl">{g.emoji}</span>
-                <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-muted">{g.tag}</span>
+              <div className={`h-24 bg-gradient-to-br ${g.grad} flex items-center justify-center text-4xl transition-transform group-hover:scale-105`}>
+                {g.emoji}
               </div>
-              <span className="text-xs font-bold leading-snug">{g.name}</span>
+              <div className="p-3.5 flex items-center justify-between">
+                <span className="text-xs font-bold">{g.name}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-muted group-hover:text-teal-300" />
+              </div>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* 6. MOOD-BASED MUSIC LOUNGE (REAL PLAYABLE WEB AUDIO!) */}
+      {/* 5. MUSIC LOUNGE PREVIEW (REAL PLAYABLE AUDIO!) */}
       <section id="music" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 space-y-7">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-3 max-w-2xl">
-            <Eyebrow icon={Music2} text="06 • Mood-Based Music Lounge" />
+          <div className="space-y-2.5 max-w-xl">
+            <Badge icon={Music2} text="Music Lounge • 14 Moods" />
             <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
-              Press play on your <span className="text-gradient">exact mood</span>.
+              Soundtracks that fit <span className="text-gradient">how you feel</span>.
             </h2>
             <p className="text-sm text-muted">
-              Try a live royalty-free Web Audio ambient soundscape right here, or discover Telugu, Hindi, Tamil,
-              Korean &amp; global tracks via authorized Spotify and YouTube Music links.
+              Press play to hear soothing ambient music right inside your browser, or browse hand-picked
+              mood recommendations for Spotify and YouTube Music.
             </p>
           </div>
           <Link href="/music" className="btn-primary rounded-full px-6 py-2.5 text-xs font-bold self-start">
@@ -371,7 +411,7 @@ export function LandingShowcase() {
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {MOODS.slice(0, 10).map((m) => (
+          {MOODS.slice(0, 9).map((m) => (
             <Link
               key={m.id}
               href={`/music?mood=${m.id}`}
@@ -382,22 +422,22 @@ export function LandingShowcase() {
           ))}
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {synthTracks.slice(0, 3).map((t) => {
+        <div className="grid gap-4 md:grid-cols-3">
+          {synthTracks.map((t) => {
             const active = music.currentTrack?.id === t.id && music.isPlaying;
             return (
               <div key={t.id} className="glass-panel glass-panel-hover rounded-3xl p-4 space-y-3">
                 <div
-                  className="h-24 rounded-2xl p-3 flex items-center justify-between text-white"
+                  className="h-28 rounded-2xl p-3.5 flex items-center justify-between text-white"
                   style={{ background: `linear-gradient(135deg, ${t.gradient[0]}, ${t.gradient[1]})` }}
                 >
                   <span className="rounded-full bg-teal-500/85 px-2.5 py-0.5 text-[10px] font-bold uppercase">
-                    Live In-App Synth
+                    Playable Now
                   </span>
                   <button
                     onClick={() => (active ? togglePlayPause() : playTrack(t))}
                     aria-label={active ? `Pause ${t.title}` : `Play ${t.title}`}
-                    className="flex h-11 w-11 items-center justify-center rounded-full bg-black/45 backdrop-blur-md hover:scale-105 transition"
+                    className="flex h-12 w-12 items-center justify-center rounded-full bg-black/45 backdrop-blur-md hover:scale-105 transition"
                   >
                     {active ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 ml-0.5" />}
                   </button>
@@ -410,138 +450,12 @@ export function LandingShowcase() {
             );
           })}
         </div>
-
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-          <span className="font-semibold text-foreground/80">External discovery picks:</span>
-          {externalTracks.map((t) => (
-            <Link key={t.id} href="/music" className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 hover:border-violet-400/40 transition">
-              {t.title} — {t.artist} ({t.language})
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 7. MULTILINGUAL CONVERSATIONS */}
-      <section id="languages" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="glass-panel rounded-[2.5rem] p-7 sm:p-12 space-y-6">
-          <div className="max-w-2xl space-y-3">
-            <Eyebrow icon={Globe2} text="07 • Automatic Multilingual Conversations" />
-            <h2 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
-              Speak the way you <span className="text-gradient">actually talk</span>.
-            </h2>
-            <p className="text-sm text-muted">
-              Auto-detects languages and mixed speech like Telugu + English or Hindi + English — with manual override
-              anytime and safe slang adaptation that filters offensive language.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {LANG_SAMPLES.map((l, idx) => (
-              <button
-                key={l.code}
-                onClick={() => setLangIdx(idx)}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-                  langIdx === idx
-                    ? "bg-gradient-to-r from-violet-600 to-teal-500 text-white"
-                    : "btn-ghost text-muted hover:text-foreground"
-                }`}
-              >
-                {l.name}
-              </button>
-            ))}
-          </div>
-
-          <div className="rounded-3xl bg-black/35 border border-violet-300/15 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-teal-300">
-                {LANG_SAMPLES[langIdx].tag} • Example spoken reply
-              </span>
-              <p className="font-display text-xl sm:text-2xl font-bold">
-                &ldquo;{LANG_SAMPLES[langIdx].sample}&rdquo;
-              </p>
-            </div>
-            <Link href="/voice" className="btn-ghost shrink-0 rounded-full px-5 py-2.5 text-xs font-semibold">
-              Try in Voice →
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 8. CONSENT-BASED MEMORY & PRIVACY */}
-      <section id="memory" className="scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid gap-8 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-6 space-y-5">
-            <Eyebrow icon={Brain} text="08 • Consent-Based Memory" />
-            <h2 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
-              Your memories stay <span className="text-gradient">under your control</span>.
-            </h2>
-            <p className="text-sm text-muted leading-relaxed">
-              Nothing personal is saved unless you opt in. Inspect, edit, pause, or delete every single approved memory,
-              and delete your entire account in one click anytime.
-            </p>
-            <ul className="space-y-2.5 text-sm">
-              {[
-                "No raw voice recordings stored by default",
-                "Always transparent that your buddy is AI",
-                "API keys stay strictly server-side",
-                "Full cascading account & data deletion",
-              ].map((line) => (
-                <li key={line} className="flex items-center gap-2.5">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-teal-500/20 text-teal-300">
-                    <Check className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="text-foreground/90">{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="lg:col-span-6 glass-panel rounded-3xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2 text-sm font-bold">
-                <ShieldCheck className="h-4 w-4 text-teal-300" /> Interactive Consent Toggle
-              </div>
-              <button
-                onClick={() => setDemoConsent((v) => !v)}
-                role="switch"
-                aria-checked={demoConsent}
-                className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
-                  demoConsent ? "bg-teal-500/20 text-teal-300 border border-teal-400/40" : "bg-white/10 text-muted border border-white/10"
-                }`}
-              >
-                {demoConsent ? "Consent ON" : "Consent OFF"}
-              </button>
-            </div>
-            <div className="space-y-2 text-xs">
-              {[
-                { k: "Preferred name", v: "Your chosen nickname" },
-                { k: "Language vibe", v: "English + Telugu mix" },
-                { k: "Favorite genre", v: "Lo-fi & Indie acoustics" },
-              ].map((m) => (
-                <div
-                  key={m.k}
-                  className={`flex items-center justify-between rounded-2xl px-4 py-3 border transition ${
-                    demoConsent ? "bg-white/[0.04] border-violet-300/15" : "bg-black/20 border-white/5 opacity-45"
-                  }`}
-                >
-                  <div>
-                    <span className="font-bold">{m.k}:</span> <span className="text-muted">{m.v}</span>
-                  </div>
-                  <span className="text-[10px] font-semibold text-teal-300">{demoConsent ? "Editable" : "Paused"}</span>
-                </div>
-              ))}
-            </div>
-            <Link href="/settings" className="btn-ghost w-full inline-flex items-center justify-center rounded-full py-2.5 text-xs font-semibold">
-              Manage Real Memory Settings →
-            </Link>
-          </div>
-        </div>
       </section>
     </div>
   );
 }
 
-function Eyebrow({
+function Badge({
   icon: Icon,
   text,
 }: {

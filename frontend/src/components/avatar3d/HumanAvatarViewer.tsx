@@ -33,6 +33,7 @@ interface HairOmbreUniforms {
   uOmbreStrength: { value: number };
   uHairMinY: { value: number };
   uHairMaxY: { value: number };
+  uHairTime: { value: number };
 }
 
 interface LoadedHumanRig {
@@ -90,25 +91,35 @@ function attachHairOmbreShader(
     uOmbreStrength: { value: 0.0 },
     uHairMinY: { value: minY },
     uHairMaxY: { value: maxY },
+    uHairTime: { value: 0.0 },
   };
-  mat.customProgramCacheKey = () => "buddyai-hair-ombre-v1";
+  mat.customProgramCacheKey = () => "buddyai-hair-ombre-sway-v2";
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRootColor = uniforms.uRootColor;
     shader.uniforms.uTipColor = uniforms.uTipColor;
     shader.uniforms.uOmbreStrength = uniforms.uOmbreStrength;
     shader.uniforms.uHairMinY = uniforms.uHairMinY;
     shader.uniforms.uHairMaxY = uniforms.uHairMaxY;
+    shader.uniforms.uHairTime = uniforms.uHairTime;
 
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
         `#include <common>
+         uniform float uHairTime;
+         uniform float uHairMinY;
+         uniform float uHairMaxY;
          varying float vBuddyHairY;`
       )
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-         vBuddyHairY = position.y;`
+         vBuddyHairY = position.y;
+         // Natural subtle sway weighted toward the lower hanging hair tips (scalp stays locked!)
+         float hLen = max(0.05, uHairMaxY - uHairMinY);
+         float tipWeight = pow(clamp((uHairMaxY - position.y) / hLen, 0.0, 1.0), 1.8);
+         transformed.x += sin(uHairTime * 1.15 + position.y * 5.0 + position.z * 3.0) * 0.008 * tipWeight;
+         transformed.z += cos(uHairTime * 0.85 + position.x * 4.5) * 0.005 * tipWeight;`
       );
 
     shader.fragmentShader = shader.fragmentShader
@@ -798,7 +809,17 @@ export function HumanAvatarViewer({
           targets.cheekSquintRight = tw.smileAmount * 0.55;
         }
 
-        const blink = phase % 4.3 > 4.14 ? 1.0 : 0.0;
+        // Update subtle natural hair breeze shader uniform
+        rig.hairOmbreUniforms.forEach((u) => {
+          u.uHairTime.value = phase;
+        });
+
+        // Smooth natural blink curve (soft close & open instead of hard snap!)
+        const blinkPhase = phase % 4.4;
+        const blink =
+          blinkPhase > 4.18
+            ? Math.sin(((blinkPhase - 4.18) / 0.22) * Math.PI)
+            : 0.0;
         const speaking = isSpeakingRef.current && (rig.role === "buddy" || !buddyRef.current);
         const mouthWave = speaking ? Math.max(0.08, Math.abs(Math.sin(t * 13.5)) * 0.78) : 0.0;
         const mouthAlt = speaking ? Math.abs(Math.cos(t * 8.2)) * 0.35 : 0.0;
