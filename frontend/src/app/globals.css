@@ -33,6 +33,7 @@
 html,
 body {
   min-height: 100%;
+  scroll-behavior: smooth;
   background-color: rgb(var(--surface));
   color: rgb(var(--foreground));
   -webkit-font-smoothing: antialiased;
@@ -144,4 +145,12 @@ body {
 }
 .animate-subtle-glow {
   animation: subtleGlow 4s ease-in-out infinite;
+}
+
+@keyframes driftParticle {
+  0%, 100% { transform: translateY(0px) translateX(0px); opacity: 0.2; }
+  50% { transform: translateY(-18px) translateX(10px); opacity: 0.72; }
+}
+.animate-particle {
+  animation: driftParticle 8s ease-in-out infinite;
 }
