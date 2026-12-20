@@ -71,7 +71,7 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const LS_KEY = "buddyai_local_state_v2";
+const LS_KEY = "buddyai_local_state_v3";
 
 interface LocalPersisted {
   user: UserProfile | null;

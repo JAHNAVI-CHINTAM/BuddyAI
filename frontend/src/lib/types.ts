@@ -149,9 +149,12 @@ export interface CharacterData {
   studio_tweaks?: {
     skinTint?: string | null;
     skinGlow?: number;
+    skinWarmth?: number;
     eyeTint?: string | null;
     eyeGaze?: "center" | "left" | "right" | "up";
     hairTint?: string | null;
+    hairTipTint?: string | null;
+    hairOmbreStrength?: number;
     hairShine?: number;
     eyelashDark?: number;
     teethBright?: number;

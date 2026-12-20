@@ -15,7 +15,7 @@ import {
   Upload,
   User,
 } from "lucide-react";
-import { HUMAN_GLB_PRESETS } from "@/lib/avatar-defaults";
+import { HUMAN_GLB_PRESETS, REFERENCE_LOOK_TWEAKS } from "@/lib/avatar-defaults";
 import { useApp } from "@/lib/app-context";
 import type { CharacterData, ExpressionType, PoseType } from "@/lib/types";
 import { HumanAvatarViewer } from "./HumanAvatarViewer";
@@ -179,6 +179,21 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
           </div>
           <div className="flex items-center gap-1.5">
             <button
+              onClick={() => {
+                update({
+                  external_glb_url: "/models/avaturn.glb",
+                  expression: "calm",
+                  pose: "relaxed",
+                  studio_tweaks: { ...REFERENCE_LOOK_TWEAKS },
+                });
+                showToast("Applied Ash-Silver & Teal Korean Natural Look!");
+              }}
+              title="Apply reference look preset"
+              className="rounded-full bg-teal-500/20 border border-teal-400/40 px-3 py-1.5 text-xs font-semibold text-teal-300 hover:bg-teal-500/30 transition"
+            >
+              ✨ Reference Look
+            </button>
+            <button
               onClick={randomizeLook}
               title="Surprise Me!"
               className="glass-panel inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold hover:bg-white/10"
@@ -241,7 +256,7 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
               <Title text="Pick Your 3D Human" />
               <div className="grid gap-2.5 sm:grid-cols-3">
                 {HUMAN_GLB_PRESETS.map((p) => {
-                  const active = (character.external_glb_url || (role === "buddy" ? "/models/avaturn.glb" : "/models/brunette.glb")) === p.url;
+                  const active = (character.external_glb_url || (role === "avatar" ? "/models/avaturn.glb" : "/models/brunette.glb")) === p.url;
                   return (
                     <button
                       key={p.id}
@@ -298,9 +313,10 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
                   </button>
                 ))}
               </div>
-              <LiveSlider label="Dewy Skin Glow" value={tw.skinGlow ?? 0.45} onChange={(v) => setTw({ skinGlow: v })} />
-              <LiveSlider label="Eyelash Darkness" value={tw.eyelashDark ?? 0.75} onChange={(v) => setTw({ eyelashDark: v })} />
-              <LiveSlider label="Teeth Brightness (smile to see)" value={tw.teethBright ?? 0.85} onChange={(v) => setTw({ teethBright: v })} />
+              <LiveSlider label="Dewy Skin Glow" value={tw.skinGlow ?? 0.6} onChange={(v) => setTw({ skinGlow: v })} />
+              <LiveSlider label="Soft Rosy Cheek Warmth" value={tw.skinWarmth ?? 0.28} onChange={(v) => setTw({ skinWarmth: v })} />
+              <LiveSlider label="Eyelash Darkness" value={tw.eyelashDark ?? 0.88} onChange={(v) => setTw({ eyelashDark: v })} />
+              <LiveSlider label="Teeth Brightness (smile to see)" value={tw.teethBright ?? 0.9} onChange={(v) => setTw({ teethBright: v })} />
             </div>
           )}
 
@@ -355,10 +371,10 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
             </div>
           )}
 
-          {/* HAIR */}
+          {/* HAIR (Live Root + Ombre Tips Shader!) */}
           {tab === "hair" && (
             <div className="space-y-5">
-              <Title text="Hair Color" />
+              <Title text="Crown / Root Hair Color" />
               <div className="grid grid-cols-4 gap-2.5">
                 {HAIR_SWATCHES.map((s) => (
                   <button
@@ -370,16 +386,37 @@ export function CharacterCreatorStudio({ role }: { role: "avatar" | "buddy" }) {
                   >
                     <span
                       className="h-9 w-9 rounded-full border border-white/25"
-                      style={{ background: s.hex || "linear-gradient(135deg,#bcb8ad,#4f9f9d)" }}
+                      style={{ background: s.hex || "linear-gradient(135deg,#ccc8bc,#4a9e9b)" }}
                     />
                     <span className="text-[11px] font-semibold text-center leading-tight">{s.label}</span>
                   </button>
                 ))}
               </div>
-              <LiveSlider label="Hair Gloss / Shine" value={tw.hairShine ?? 0.5} onChange={(v) => setTw({ hairShine: v })} />
-              <p className="text-[11px] text-muted">
-                Tip: Switch between distinct sculpted hairstyles anytime using the <strong>Avatar</strong> tab models or uploading your own `.glb`.
-              </p>
+
+              <Title text="Ombre Tip Color (Lower Waves)" />
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { label: "Muted Teal", hex: "#4a9e9b" },
+                  { label: "Seafoam", hex: "#68b5ad" },
+                  { label: "Ice Blue", hex: "#60a5fa" },
+                  { label: "Lavender", hex: "#a78bfa" },
+                  { label: "Rose Pink", hex: "#f472b6" },
+                  { label: "Honey Gold", hex: "#d4a373" },
+                  { label: "Ash Silver", hex: "#cbd5e1" },
+                  { label: "None (Solid)", hex: null },
+                ].map((t) => (
+                  <Pill
+                    key={t.label}
+                    active={(tw.hairTipTint ?? null) === t.hex}
+                    onClick={() => setTw({ hairTipTint: t.hex, hairOmbreStrength: t.hex ? Math.max(0.75, tw.hairOmbreStrength ?? 0.92) : 0 })}
+                  >
+                    {t.label}
+                  </Pill>
+                ))}
+              </div>
+
+              <LiveSlider label="Ombre Transition Strength" value={tw.hairOmbreStrength ?? 0.92} onChange={(v) => setTw({ hairOmbreStrength: v })} />
+              <LiveSlider label="Hair Gloss / Shine" value={tw.hairShine ?? 0.62} onChange={(v) => setTw({ hairShine: v })} />
             </div>
           )}
 

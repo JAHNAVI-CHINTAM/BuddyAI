@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { CharacterData, ExpressionType } from "@/lib/types";
 
 export type CameraView = "front" | "side" | "back" | "face" | "full";
@@ -26,6 +27,14 @@ interface AttachedGear {
   tiara: THREE.Group;
 }
 
+interface HairOmbreUniforms {
+  uRootColor: { value: THREE.Color };
+  uTipColor: { value: THREE.Color };
+  uOmbreStrength: { value: number };
+  uHairMinY: { value: number };
+  uHairMaxY: { value: number };
+}
+
 interface LoadedHumanRig {
   root: THREE.Group;
   model: THREE.Object3D;
@@ -45,6 +54,7 @@ interface LoadedHumanRig {
   lashMaterials: THREE.MeshStandardMaterial[];
   teethMaterials: THREE.MeshStandardMaterial[];
   hairMaterials: THREE.MeshStandardMaterial[];
+  hairOmbreUniforms: HairOmbreUniforms[];
   topMaterials: THREE.MeshStandardMaterial[];
   bottomMaterials: THREE.MeshStandardMaterial[];
   shoeMaterials: THREE.MeshStandardMaterial[];
@@ -60,9 +70,76 @@ interface LoadedHumanRig {
 }
 
 const DEFAULT_MODEL_BY_ROLE = {
-  avatar: "/models/brunette.glb",
-  buddy: "/models/avaturn.glb",
+  avatar: "/models/avaturn.glb",
+  buddy: "/models/brunette.glb",
 };
+
+/**
+ * Injects a smooth 3D vertical root-to-tip ombre gradient directly into the
+ * real PBR hair shader (preserving individual hair strand alpha, normal maps,
+ * and specular sheen from front, side, three-quarter, and back views!).
+ */
+function attachHairOmbreShader(
+  mat: THREE.MeshStandardMaterial,
+  minY: number,
+  maxY: number
+): HairOmbreUniforms {
+  const uniforms: HairOmbreUniforms = {
+    uRootColor: { value: new THREE.Color("#ccc8bc") },
+    uTipColor: { value: new THREE.Color("#4a9e9b") },
+    uOmbreStrength: { value: 0.0 },
+    uHairMinY: { value: minY },
+    uHairMaxY: { value: maxY },
+  };
+  mat.customProgramCacheKey = () => "buddyai-hair-ombre-v1";
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uRootColor = uniforms.uRootColor;
+    shader.uniforms.uTipColor = uniforms.uTipColor;
+    shader.uniforms.uOmbreStrength = uniforms.uOmbreStrength;
+    shader.uniforms.uHairMinY = uniforms.uHairMinY;
+    shader.uniforms.uHairMaxY = uniforms.uHairMaxY;
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+         varying float vBuddyHairY;`
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+         vBuddyHairY = position.y;`
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+         uniform vec3 uRootColor;
+         uniform vec3 uTipColor;
+         uniform float uOmbreStrength;
+         uniform float uHairMinY;
+         uniform float uHairMaxY;
+         varying float vBuddyHairY;`
+      )
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+         if (uOmbreStrength > 0.01) {
+           float luma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+           float strandDetail = clamp(luma * 1.45 + 0.34, 0.25, 1.25);
+           float hNorm = clamp((vBuddyHairY - uHairMinY) / max(0.05, uHairMaxY - uHairMinY), 0.0, 1.0);
+           // Smooth ash-silver upper crown -> muted seafoam-teal lower waves
+           float tipMask = smoothstep(0.62, 0.12, hNorm);
+           vec3 ombreTint = mix(uRootColor, uTipColor, tipMask);
+           vec3 recolored = ombreTint * strandDetail;
+           diffuseColor.rgb = mix(diffuseColor.rgb, recolored, uOmbreStrength);
+         }`
+      );
+  };
+  mat.needsUpdate = true;
+  return uniforms;
+}
 
 /**
  * Creates crisp 3D eyewear, studio headphones, satin headband, and tiara
@@ -178,19 +255,32 @@ function applyLiveCustomizations(rig: LoadedHumanRig, character: CharacterData) 
     });
   };
 
-  // 1. REAL Skin tone tint + dewy skin glow (roughness)
-  tintMat(rig.skinMaterials, tw.skinTint, 0.58);
+  // 1. REAL Fair Skin tone tint + Korean dewy glow + subtle rosy warmth
+  tintMat(rig.skinMaterials, tw.skinTint, tw.skinTint ? 0.42 : 0.0);
   if (tw.skinGlow !== undefined) {
     const glow = tw.skinGlow;
+    const warmth = tw.skinWarmth ?? 0.25;
     rig.skinMaterials.forEach((mat) => {
       const baseR = rig.origRoughness.get(mat) ?? 0.55;
-      mat.roughness = THREE.MathUtils.clamp(baseR + (0.5 - glow) * 0.55, 0.18, 0.92);
+      // Pull matte glTF roughness (often 1.0) into natural satin-human skin range!
+      const naturalBase = Math.min(baseR, 0.62);
+      mat.roughness = THREE.MathUtils.clamp(naturalBase + (0.45 - glow) * 0.45, 0.28, 0.85);
+      // Soft rose-peach subsurface warmth emulation
+      mat.emissive.setRGB(0.14 * warmth, 0.06 * warmth, 0.065 * warmth);
+      mat.emissiveIntensity = warmth > 0.01 ? 0.42 : 0.0;
+      mat.envMapIntensity = 0.85 + glow * 0.5;
       mat.needsUpdate = true;
     });
   }
 
-  // 2. REAL Eye color tint
-  tintMat(rig.eyeMaterials, tw.eyeTint, 0.68);
+  // 2. REAL Eye color tint + glossy cornea reflection
+  tintMat(rig.eyeMaterials, tw.eyeTint, 0.65);
+  rig.eyeMaterials.forEach((mat) => {
+    mat.roughness = 0.08;
+    mat.metalness = 0.06;
+    mat.envMapIntensity = 1.65;
+    mat.needsUpdate = true;
+  });
 
   // 3. REAL Eyelash darkness
   if (tw.eyelashDark !== undefined) {
@@ -210,12 +300,33 @@ function applyLiveCustomizations(rig: LoadedHumanRig, character: CharacterData) 
     });
   }
 
-  // 5. REAL Hair color & shine
-  tintMat(rig.hairMaterials, tw.hairTint ?? character.hair_params?.color ?? null, tw.hairTint ? 0.8 : 0.45);
-  if (tw.hairShine !== undefined) {
+  // 5. REAL 3D Hair color, ash-silver → teal ombre gradient & silk shine!
+  const rootHex = tw.hairTint ?? character.hair_params?.color ?? null;
+  const tipHex = tw.hairTipTint ?? null;
+  const ombreStrength = tw.hairOmbreStrength ?? (tipHex ? 0.88 : rootHex ? 0.72 : 0.0);
+
+  if (rig.hairOmbreUniforms.length > 0 && ombreStrength > 0.01 && rootHex) {
+    rig.hairOmbreUniforms.forEach((u) => {
+      u.uRootColor.value.set(rootHex);
+      u.uTipColor.value.set(tipHex || rootHex);
+      u.uOmbreStrength.value = ombreStrength;
+    });
+    // Reset base mat color to white so shader controls exact ash/teal tones cleanly
     rig.hairMaterials.forEach((mat) => {
-      mat.roughness = THREE.MathUtils.lerp(0.9, 0.22, tw.hairShine ?? 0.5);
-      mat.metalness = THREE.MathUtils.lerp(0.0, 0.35, tw.hairShine ?? 0.5);
+      mat.color.setHex(0xffffff);
+    });
+  } else {
+    rig.hairOmbreUniforms.forEach((u) => {
+      u.uOmbreStrength.value = 0.0;
+    });
+    tintMat(rig.hairMaterials, rootHex, 0.72);
+  }
+  if (tw.hairShine !== undefined) {
+    const shine = tw.hairShine;
+    rig.hairMaterials.forEach((mat) => {
+      mat.roughness = THREE.MathUtils.lerp(0.88, 0.24, shine);
+      mat.metalness = THREE.MathUtils.lerp(0.0, 0.22, shine);
+      mat.envMapIntensity = 0.75 + shine * 0.9;
       mat.needsUpdate = true;
     });
   }
@@ -367,10 +478,18 @@ export function HumanAvatarViewer({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.04;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
+
+    // Real studio IBL reflections (RoomEnvironment -> PMREMGenerator) so eyes, hair & skin look photoreal!
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    roomEnv.dispose();
+    pmrem.dispose();
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -381,20 +500,21 @@ export function HumanAvatarViewer({
     controls.maxPolarAngle = Math.PI * 0.56;
     controls.target.copy(controlsTarget.current);
 
-    scene.add(new THREE.HemisphereLight(0xfaf8ff, 0x2a2c34, 1.18));
+    // Soft portrait studio key + cool fill + subtle teal hair rim lighting (CC4 style)
+    scene.add(new THREE.HemisphereLight(0xfefaff, 0x2c2e36, 0.95));
 
-    const keyLight = new THREE.DirectionalLight(0xfff5ec, 2.05);
-    keyLight.position.set(1.8, 2.8, 3.2);
+    const keyLight = new THREE.DirectionalLight(0xfff6f0, 1.75);
+    keyLight.position.set(1.4, 2.6, 3.4);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xdcebff, 1.1);
-    fillLight.position.set(-2.6, 2.0, 2.0);
+    const fillLight = new THREE.DirectionalLight(0xe4eeff, 0.95);
+    fillLight.position.set(-2.5, 2.1, 2.2);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xa5ece8, 1.25);
-    rimLight.position.set(-0.4, 2.6, -2.8);
+    const rimLight = new THREE.DirectionalLight(0x9ce3df, 1.35);
+    rimLight.position.set(-0.6, 2.5, -2.8);
     scene.add(rimLight);
 
     const stage = new THREE.Mesh(
@@ -462,6 +582,7 @@ export function HumanAvatarViewer({
             lashMaterials: [],
             teethMaterials: [],
             hairMaterials: [],
+            hairOmbreUniforms: [],
             topMaterials: [],
             bottomMaterials: [],
             shoeMaterials: [],
@@ -531,6 +652,27 @@ export function HumanAvatarViewer({
           if (rig.spineBone) rig.origSpineScale.copy(rig.spineBone.scale);
           if (rig.leftArmBone) rig.origLeftArmRot.copy(rig.leftArmBone.rotation);
           if (rig.rightArmBone) rig.origRightArmRot.copy(rig.rightArmBone.rotation);
+
+          // Measure exact local-space hair Y bounds (immune to height scaling & head tilt!)
+          if (rig.hairMaterials.length > 0) {
+            let hMin = Infinity;
+            let hMax = -Infinity;
+            model.traverse((obj) => {
+              if ((obj as THREE.Mesh).isMesh && obj.name.toLowerCase().includes("hair")) {
+                const geo = (obj as THREE.Mesh).geometry;
+                geo.computeBoundingBox();
+                if (geo.boundingBox) {
+                  hMin = Math.min(hMin, geo.boundingBox.min.y);
+                  hMax = Math.max(hMax, geo.boundingBox.max.y);
+                }
+              }
+            });
+            const safeMin = isFinite(hMin) ? hMin : 1.35;
+            const safeMax = isFinite(hMax) ? hMax : 1.87;
+            rig.hairMaterials.forEach((hmat) => {
+              rig.hairOmbreUniforms.push(attachHairOmbreShader(hmat, safeMin, safeMax));
+            });
+          }
 
           root.updateMatrixWorld(true);
           if (rig.headBone) {
@@ -705,6 +847,7 @@ export function HumanAvatarViewer({
       cancelled = true;
       cancelAnimationFrame(frameId);
       window.removeEventListener("resize", handleResize);
+      envTarget.dispose();
       controls.dispose();
       renderer.dispose();
     };
